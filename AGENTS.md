@@ -47,6 +47,31 @@ Only then read the code you are about to modify.
 10. **Sandbox-first integrations**: payment and SMS providers run behind adapters; a
     `mock` provider must make the whole flow testable offline.
 
+## 2.A Project Skill Pack (Activation)
+
+Project skills live in `.qoder/skills/<name>/SKILL.md`. Before starting any task,
+identify the relevant skills and load only those; combine complementary ones.
+
+| Task touches | Load |
+|---|---|
+| Loan/request transitions, codes, deadlines, renewals, ratings, disputes | `bss-domain-rules` |
+| Rust handlers/services/repos, WebSocket, jobs, adapters | `bss-backend-axum` |
+| Migrations, schema, constraints, indexes, queries | `bss-database-seaorm` |
+| Pages, components, data fetching, forms, chat client | `bss-frontend-nextjs` |
+| Layout, copy, RTL, Jalali/digits, a11y, critical-action UX | `bss-design-rtl` |
+| Auth/OTP/JWT, authZ/RBAC, admin, payments/ledger, upload, privacy | `bss-security` (mandatory) |
+| Zibal, callbacks, fee split, ledgers, refunds, reconciliation | `bss-payments-ledger` |
+| Test planning/writing/running, AC/TC mapping, task acceptance | `bss-testing-qa` |
+| Docker, nginx, TLS, env, backups, monitoring, release | `bss-devops` |
+| Task planning, layer placement, ADRs, refactor/debt, review | `bss-architecture` |
+
+Rules:
+- Any feature touching security-sensitive areas MUST load `bss-security` and pass its
+  review before completion; any UI change MUST pass `bss-design-rtl`.
+- Tests are mandatory; consult `bss-testing-qa` and run the gate before marking done.
+- A skill never overrides this file or the docs; on conflict, docs win and the conflict
+  goes to `PROGRESS.md`/`DECISIONS.md`.
+
 ## 3. Architecture Rules
 
 - One Rust crate (`api/`) with modules: `routes` → `handlers` → `services` →
