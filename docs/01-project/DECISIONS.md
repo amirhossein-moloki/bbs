@@ -1,0 +1,239 @@
+# Decisions (ADR Log)
+
+Append-only. Every behavior-changing decision requires an ADR. Status values:
+`Accepted` (binding), `Proposed` (needs confirmation), `Superseded` (replaced by a later ADR).
+
+---
+
+## ADR-001 — Product type and market
+**Status:** Accepted (2026-12-07)
+**Context:** Books sit unused; readers lack access; no organized matching channel.
+**Decision:** Build a two-sided, local marketplace for lending physical books. No selling,
+no inventory ownership, no logistics.
+**Alternatives:** Bookstore; public-library partnership; shipping-based marketplace.
+**Consequences:** Success depends on local density and trust, not logistics. Pilot in one
+city; city filter is a first-class feature.
+
+## ADR-002 — MVP is free-lending only
+**Status:** Accepted
+**Context:** Paid lending adds escrow, payouts, taxation and pricing complexity.
+**Decision:** No rental fees, no owner payouts, no withdrawals in MVP.
+**Alternatives:** Free + paid lending via escrow.
+**Consequences:** Simpler finances and legal surface; "free" means no rent, not no cost.
+
+## ADR-003 — Mandatory 20,000 T participation per loan
+**Status:** Accepted
+**Context:** Platform must fund itself and a compensation fund from day one.
+**Decision:** Every accepted loan requires a non-refundable 20,000 T (200,000 IRR) payment
+from the borrower, after owner acceptance and before handover.
+**Alternatives:** Optional donation; value-based tiers; waiver for trusted users.
+**Consequences:** Positions the fee as a symbolic participation, not rent. Messaging must be
+explicit that lending itself is free. Benefit/waiver schemes are post-MVP.
+
+## ADR-004 — Fee split configurable, default 75/25
+**Status:** Accepted
+**Context:** Fund needs reserves; platform needs operating revenue; ratio may need tuning.
+**Decision:** Percentage split stored in settings, editable by admin, default 75% fund /
+25% platform. Split snapshot is written to each payment at success.
+**Alternatives:** Fixed 15/5 T; 50/50; all to fund.
+**Consequences:** Ratio changes never retroactively affect past payments. Both ledgers stay
+separate.
+
+## ADR-005 — Payment before handover, 24h deadline
+**Status:** Accepted (supersedes earlier "at handover" note)
+**Context:** Fees collected at handover invite no-shows after acceptance; fees at request
+time cause heavy refunds.
+**Decision:** Payment window opens on acceptance, closes 24h later. No payment → loan
+expires, book is released.
+**Alternatives:** Pay at request; pay at handover confirmation.
+**Consequences:** Requires auto-refund path (ADR-006). Payment success unlocks handover code.
+
+## ADR-006 — Refund only before handover confirmation
+**Status:** Accepted
+**Context:** Taking money before delivery without a refund path is unfair and legally risky.
+**Decision:** If a paid loan is cancelled/expired before the handover code is confirmed,
+the full 20,000 T is refunded automatically and both ledger entries are reversed. After
+handover confirmation the fee is non-refundable.
+**Alternatives:** No refunds; admin-only manual refunds; partial refunds.
+**Consequences:** Refund adapter must be idempotent; provider refund failures enter a retry
+queue and, if still failing, `manual_required` state visible to admin.
+
+## ADR-007 — Handover code direction
+**Status:** Accepted
+**Context:** Delivery must be provable and not self-confirmable by the receiving side.
+**Decision:** 6-digit handover code is sent by SMS to the **borrower**; the **owner** opens
+the "confirm handover" screen to request/refresh the code and enters it. Only the owner can
+confirm delivery.
+**Alternatives:** Code to owner, entered by borrower; two-sided double confirmation.
+**Consequences:** Borrower must have the phone at the meeting. Owner cannot confirm without
+the borrower's code, proving physical contact.
+
+## ADR-008 — Return code direction
+**Status:** Accepted
+**Decision:** 6-digit return code is sent by SMS to the **owner**; the **borrower** initiates
+return and enters the code obtained from the owner. Only the borrower can confirm return.
+**Consequences:** Symmetric to handover; both events require the counterparty's device.
+
+## ADR-009 — Code and OTP technical profile
+**Status:** Accepted
+**Decision:** 6 numeric digits. Handover/return codes: TTL 10 min, 5 attempts, resend
+cooldown 120 s, max 3/hour, HMAC-SHA256(pepper) at rest. Login OTP: TTL 2 min, 5 attempts,
+resend cooldown 60 s, max 5/hour.
+**Alternatives:** 4 digits; 24h validity; TOTP.
+**Consequences:** Short TTL requires on-site connectivity; resend is the recovery path.
+Plaintext codes are never logged; SMS provider receives the only plaintext copy.
+
+## ADR-010 — Authentication: phone OTP
+**Status:** Accepted
+**Context:** Phone is the trust anchor and coordination channel in Iran.
+**Decision:** Registration and login are the same flow: request OTP → verify → session.
+Profile completion (display name) is required before any lending action.
+**Alternatives:** Email/password; Google OAuth.
+**Consequences:** SMS cost per login; phone uniqueness = one account per number.
+
+## ADR-011 — Sessions: JWT in HttpOnly cookies
+**Status:** Accepted
+**Decision:** Access JWT 15 min + refresh JWT 14 days, both HttpOnly, Secure (prod),
+SameSite=Lax. Refresh rotation with reuse detection; `user_sessions` rows allow revocation.
+Mutations require `X-Requested-With: XMLHttpRequest` and same-origin check (CSRF defense).
+**Alternatives:** Server sessions in Redis; tokens in localStorage.
+**Consequences:** No Redis needed for sessions; logout/revocation via sessions table.
+
+## ADR-012 — Stack: Rust/Axum + Next.js/TypeScript
+**Status:** Accepted
+**Context:** User requires Rust backend and Next.js/TS frontend.
+**Decision:** Axum (chosen over Actix Web for ecosystem fit and simplicity) + SeaORM.
+REST `/api/v1` + WebSocket. Next.js App Router with SSR for public pages.
+**Alternatives:** Actix Web; Django; Laravel.
+**Consequences:** One frontend language; Rust services own all business rules.
+
+## ADR-013 — PostgreSQL + SeaORM
+**Status:** Accepted
+**Decision:** PostgreSQL 16 with SeaORM entities and migrations; `pg_trgm` + normalized
+`ILIKE` for Persian search in MVP.
+**Alternatives:** SQLx; Diesel; MySQL.
+**Consequences:** DB-level constraints (partial unique indexes) enforce invariants; no
+float columns for money.
+
+## ADR-014 — Money stored as integer IRR
+**Status:** Accepted
+**Decision:** All amounts are `BIGINT` IRR. Toman formatting is display-only (`/10`).
+Settings example: participation 200,000 IRR = 20,000 T.
+**Alternatives:** Toman integers; decimals.
+**Consequences:** Eliminates rounding ambiguity; UI formatters centralized.
+
+## ADR-015 — Geography: city only, Tehran pilot
+**Status:** Accepted
+**Decision:** City is a seeded reference table; MVP activates Tehran. No neighborhood,
+map, coordinates or radius.
+**Alternatives:** Neighborhood list; map + radius.
+**Consequences:** Privacy-preserving and simple; matching quality depends on city density.
+Neighborhood/map search is a post-MVP ADR.
+
+## ADR-016 — Chat over WebSocket
+**Status:** Accepted
+**Decision:** One conversation per loan request, opened at request creation, participants
+only. Real-time delivery via Axum WebSocket + in-process broadcast; REST endpoints for
+history and fallback polling; text only (≤2000 chars), no attachments in MVP.
+**Alternatives:** Polling; SSE.
+**Consequences:** Single API instance in MVP; multi-instance requires a broker (post-MVP).
+
+## ADR-017 — Ratings: stars + text
+**Status:** Accepted
+**Decision:** After completion, each participant may rate 1–5 + comment ≤500 chars once,
+within 30 days. Public display: average, count, comments. Admin may hide content.
+**Alternatives:** Stars only; automatic stats only.
+**Consequences:** Requires moderation tooling; ratings do not auto-suspend accounts.
+
+## ADR-018 — Disputes: manual decision, manual payout, fixed cap
+**Status:** Accepted
+**Decision:** Either party can open a case on an active/overdue loan or within 7 days of
+completion, with up to 5 evidence images. Dispute reviewer/admin decides; compensation is
+capped at 1,000,000 T per incident (setting), paid manually outside the system and recorded
+as a fund payout entry.
+**Alternatives:** Automated payouts; no compensation.
+**Consequences:** Admin workload; no automated money movement from the fund in MVP.
+
+## ADR-019 — Admin roles: admin, support, dispute reviewer
+**Status:** Accepted
+**Decision:** `admin` (full, incl. settings/ledgers), `support` (read-only ops; no finance),
+`dispute_reviewer` (dispute queue/decisions; no settings/ledgers). All admin mutations are
+audited. Admins authenticate via phone OTP and must pre-exist in `admin_users`.
+**Alternatives:** Single admin; fine-grained permissions.
+**Consequences:** Role matrix must be enforced in middleware and tested.
+
+## ADR-020 — Notifications: OTP + due reminders via SMS; rest in-app
+**Status:** Accepted
+**Decision:** SMS: login OTP, handover code, return code, due reminder (D-2), due today,
+overdue (+3/+7 days). Everything else is in-app notifications.
+**Alternatives:** SMS for all events.
+**Consequences:** SMS cost bounded; critical custody events always reach the phone.
+
+## ADR-021 — Deployment: Iranian VPS + Docker Compose
+**Status:** Accepted
+**Decision:** Single VPS (e.g., Arvan/ParsPack) running Nginx, Next.js, Axum, PostgreSQL,
+MinIO via Docker Compose, TLS via Certbot. Daily `pg_dump` backups to private S3 storage,
+14-day retention.
+**Alternatives:** Managed cloud; foreign VPS.
+**Consequences:** Simple, low cost, domestic access; single point of failure acceptable
+for pilot; monitoring via `/healthz` + structured logs.
+
+## ADR-022 — Brand, language, design
+**Status:** Accepted
+**Decision:** Brand "BSS", domain TBD. Persian-only UI, RTL, Jalali dates, Persian digits.
+Minimal "library" visual language: paper/cream surfaces, olive primary, amber accent.
+**Alternatives:** Bilingual; corporate blue.
+**Consequences:** All copy and formatting are centralized for future i18n.
+
+## ADR-023 — Book value optional, compensation cap global
+**Status:** Accepted
+**Decision:** Owners may optionally enter an estimated value (free text amount, informational
+only). Compensation is capped by the global setting, not by the declared value.
+**Alternatives:** Required exact value; value ranges with per-range caps.
+**Consequences:** Less friction at listing; fund exposure is uniform and bounded.
+
+## ADR-024 — Lending limits and renewal
+**Status:** Accepted
+**Decision:** Max 2 concurrent non-terminal loans per borrower. Pending requests expire in
+48h. One renewal of 15 days, owner-approved, only while active and before due date.
+**Alternatives:** 1 loan; no limit; multi-renewal.
+**Consequences:** Prevents hoarding; renewal is a simple due-date shift.
+
+## ADR-025 — Phone sharing optional after acceptance
+**Status:** Accepted
+**Decision:** Chat is always available. After acceptance, either participant may explicitly
+share their phone with the counterparty for that loan only; default is not shared.
+**Alternatives:** Always hide; show after acceptance automatically.
+**Consequences:** Consent-based; sharing is logged per loan.
+
+## ADR-026 — Single-instance realtime
+**Status:** Accepted
+**Decision:** One API process serves WebSocket; no Redis/broker in MVP.
+**Consequences:** Horizontal scaling needs an ADR + broker; document this limit in ops docs.
+
+## ADR-027 — Storage: S3-compatible MinIO, two buckets
+**Status:** Accepted
+**Decision:** `public` bucket (book images, avatars; unguessable UUID paths) and `private`
+bucket (dispute evidence; 10-min signed URLs). Images ≤5 MB, JPEG/PNG/WebP, magic-byte
+validation.
+**Consequences:** No filesystem uploads; all access through API or signed URLs.
+
+## ADR-028 — Timeline: 4-week MVP
+**Status:** Accepted
+**Decision:** Target 4 weeks of AI-assisted implementation with one developer; scope fixed
+by `IMPLEMENTATION_PLAN.md`. Any new feature requires removing something else or an ADR
+that documents the schedule risk.
+**Consequences:** Polish and non-critical features wait for v1.1.
+
+## ADR-029 — Legal review of the fund before public launch
+**Status:** Accepted (condition)
+**Decision:** The participation/fund model must be reviewed by a lawyer before going
+beyond pilot; the product labels it "compensation fund", never "insurance".
+**Consequences:** Public launch is gated on legal sign-off; sandbox pilot can proceed.
+
+## ADR-030 — Public SEO surface
+**Status:** Accepted
+**Decision:** Public pages: landing, browse/search, book detail, how-it-works, terms,
+privacy, lending rules, fund rules. Book detail pages are server-rendered and indexable;
+no phone numbers, no exact location.
+**Consequences:** SSR required for catalog; sitemap for active listings.

@@ -1,0 +1,40 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Rust
+target/
+**/*.rs.bk
+Cargo.lock  # remove this line to commit lockfile for the api binary
+
+# Node
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+npx-cache/
+
+# Logs
+*.log
+logs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Test / coverage
+coverage/
+*.lcov
+playwright-report/
+test-results/
+
+# Uploads / local data
+uploads/
+tmp/
+*.dump
+*.sql.gz
