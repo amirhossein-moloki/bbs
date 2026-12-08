@@ -91,3 +91,79 @@ Every task inherits Definition of Done (AGENTS.md §5).
 ## Task Status Legend
 
 Update status in `PROGRESS.md` (newest first), not here, to keep this file stable.
+
+## Page Implementation Backlog (2026-12-08)
+
+Derived from `03-product/PAGE_INVENTORY.md`, `PAGE_SPECIFICATIONS.md`,
+`PAGE_DEPENDENCIES.md`, and `MVP_PAGE_PRIORITIES.md`. Existing tasks are preserved; the
+table below maps every confirmed page to the task that delivers it. Where no task covered a
+page, a new task was added (T-058…T-061). Status remains in `PROGRESS.md`; no existing task
+is marked done here.
+
+### Page → Task Map
+
+| Page | Delivering task(s) | Notes |
+|---|---|---|
+| PUB-01 | T-011 | Landing/SEO |
+| PUB-02 | T-016 | Browse/search UI |
+| PUB-03 | T-016, T-017 | Detail + request entry |
+| PUB-04 | T-011, T-055 | How-it-works (P1 page) |
+| PUB-05 | T-055 | Terms content |
+| PUB-06 | T-055 | Privacy content |
+| PUB-07 | T-055 | Lending rules |
+| PUB-08 | T-055 | Fund rules |
+| AUTH-01 | T-012 | Login states |
+| AUTH-02 | T-012, T-007 | Onboarding UI + gate |
+| USR-01 | T-061 | Dashboard composition |
+| USR-02 | T-007, T-012 | Profile; deactivation/sessions in T-057 (P1, blocked G-02) |
+| USR-03 | T-020 | Notifications center |
+| BOOK-01 | T-015 | My books |
+| BOOK-02 | T-015 | New book |
+| BOOK-03 | T-015 | Edit book |
+| BOOK-04 | T-015 | Owner detail |
+| LOAN-01 | T-019 | Requests list |
+| LOAN-02 | T-019 | Request detail |
+| LOAN-03 | T-061 | Loans list (new) |
+| LOAN-04 | T-032 (+T-036/037/038) | Loan detail + actions |
+| MSG-01 | T-022 | Conversations |
+| MSG-02 | T-022 | Chat thread |
+| TRUST-01 | T-023 | Public profile |
+| TRUST-02 | T-041 | My disputes |
+| TRUST-03 | T-041 | Dispute detail |
+| FIN-01 | T-027 | Payment result |
+| ADM-01 | T-008 | Admin login |
+| ADM-02 | T-046 | Dashboard (P1 page) |
+| ADM-03 | T-042 | Users list |
+| ADM-04 | T-042 | User detail/suspend |
+| ADM-05 | T-042 | Books moderation |
+| ADM-06 | T-042 | Loans list |
+| ADM-07 | T-042 | Loan detail/force-cancel |
+| ADM-08 | T-043 | Dispute queue |
+| ADM-09 | T-043 | Dispute decision/payout |
+| ADM-10 | T-044 | Settings |
+| ADM-11 | T-045 | Fund ledger |
+| ADM-12 | T-045 | Platform ledger |
+| ADM-13 | T-046 | Audit log |
+| ADM-14 | T-046 | SMS logs |
+| SYS-01 | T-011, T-059 | 404 shell |
+| SYS-02 | T-011, T-059 | 403 shell |
+| SYS-03 | T-059 | Suspended state (with T-042) |
+| ADM-P01 (proposed) | T-060 | Blocked on API/schema update |
+
+### New Tasks
+
+| ID | Task | P | Deps | Deliverable | AC |
+|---|---|---|---|---|---|
+| T-058 | Reference-data endpoints (`GET /cities`, `GET /categories`) + option loading in filters/forms; update API_SPECIFICATION first | P0 | T-014, T-052 | Filters and book/profile forms can load seeded taxonomy (G-01) | PUB-02/BOOK-02/03/AUTH-02 option tests |
+| T-059 | Global page states: SYS-01/02/03, route guards (auth/onboarding/admin), session-expiry redirect, suspended shell | P0 | T-010, T-012, T-007, T-047 | Consistent denied/expired/suspended surfaces | Guard matrix per ROLE_PAGE_ACCESS_MATRIX §6 |
+| T-060 | Admin moderation console (ADM-P01): reported-message queue + rating visibility/hide; update API_SPECIFICATION + moderation report model first | P1 | T-042, T-022, T-039; contract update | Support can discover and hide reported content (G-03) | Moderation E2E + audit |
+| T-061 | Loans list (LOAN-03) + dashboard composition (USR-01) | P0 | T-031, T-032, T-019, T-020 | Active/history list with overdue + next action; role-aware dashboard | AC-15; widget isolation; empty states |
+
+### Notes
+
+- T-062… are intentionally not allocated; T-058…T-061 are gap-fill tasks only.
+- T-058 and T-060 require an API contract/documentation change before code; they do not
+  introduce new product features.
+- Page priorities (P0/P1) are in `MVP_PAGE_PRIORITIES.md` and are not the same as task
+  priority; e.g., ADM-02/13/14 are P1 pages inside P0 task T-046.
+- No page in the confirmed 44-page set is left without a delivering task.

@@ -1,0 +1,141 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowRight, PhoneOff } from "lucide-react";
+import { AdminUserSuspendAction } from "@/components/admin/admin-user-suspend-action";
+import { StatusBadge } from "@/components/domain/status-badge";
+import { JalaliDate } from "@/components/format/jalali-date";
+import { Alert } from "@/components/ui/alert";
+import { Avatar } from "@/components/ui/avatar";
+import { Stat } from "@/components/common/stat";
+import { AppError } from "@/lib/errors";
+import { requireAdmin } from "@/lib/server/auth";
+import { getUserDetail } from "@/server/mock/admin";
+import { status } from "@/lib/status";
+
+export const metadata: Metadata = { title: "جزئیات کاربر" };
+export const dynamic = "force-dynamic";
+
+export default async function AdminUserDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const admin = await requireAdmin("users");
+  const { id } = await params;
+  let user;
+  try {
+    user = getUserDetail(admin, id);
+  } catch (error) {
+    if (error instanceof AppError && error.status === 404) notFound();
+    throw error;
+  }
+  const suspended = user.status === "suspended";
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Link href="/admin/users" className="type-body-sm inline-flex items-center gap-1 text-ink-muted hover:text-ink">
+        <ArrowRight aria-hidden className="size-4" />
+        بازگشت به فهرست کاربران
+      </Link>
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Avatar name={user.display_name} size="lg" />
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="type-h2 text-ink">{user.display_name}</h1>
+              <StatusBadge meta={status.user(user.status)} />
+            </div>
+            <p className="type-body-sm text-ink-muted">
+              {user.city.name_fa} · عضو از <JalaliDate value={user.joined_at} style="long" />
+            </p>
+            <p className="type-caption text-ink-subtle" dir="ltr">
+              {user.id}
+            </p>
+          </div>
+        </div>
+        <AdminUserSuspendAction userId={user.id} suspended={suspended} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="امانت‌های تکمیل‌شده" value={user.stats.completed_loans.toLocaleString("fa-IR")} />
+        <Stat label="بازگشت به‌موقع" value={user.stats.on_time_returns.toLocaleString("fa-IR")} tone="success" />
+        <Stat label="بازگشت دیرهنگام" value={user.stats.late_returns.toLocaleString("fa-IR")} tone="warning" />
+        <Stat
+          label="میانگین امتیاز"
+          value={user.stats.avg_rating ? user.stats.avg_rating.toLocaleString("fa-IR") : "بدون امتیاز"}
+          hint={`${user.stats.rating_count.toLocaleString("fa-IR")} امتیاز`}
+        />
+      </div>
+
+      <section className="grid gap-4 rounded-md border border-border bg-surface p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <PhoneOff aria-hidden className="size-4 text-ink-muted" />
+          <h2 className="type-h3 text-ink">شمارهٔ تماس</h2>
+        </div>
+        <p className="type-body-sm text-ink" dir="ltr">
+          {user.phone_masked}
+        </p>
+        <p className="type-caption text-ink-muted">
+          نمایش کامل شماره فقط از مسیر مجاز و با ثبت در گزارش ممیزی انجام می‌شود؛ این نسخهٔ
+          پیش‌نمایش، نقطهٔ اتصال بک‌اند برای آن را ندارد.
+        </p>
+        {user.bio ? <p className="type-body-sm text-ink-muted">{user.bio}</p> : null}
+      </section>
+
+      {suspended ? (
+        <Alert tone="warning" title="این کاربر در حال حاضر مسدود است">
+          تا زمان برداشتن مسدودی، ورود او با پیام AUTH_006 رد می‌شود.
+        </Alert>
+      ) : null}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="type-h3 text-ink">آخرین امانت‌ها</h2>
+        {user.loans.length === 0 ? (
+          <p className="type-body-sm text-ink-muted">هنوز امانتی ثبت نشده است.</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border bg-surface">
+            {user.loans.map((loan) => (
+              <li key={loan.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <div className="flex flex-col gap-0.5">
+                  <Link href={`/admin/loans/${loan.id}`} className="type-body-sm font-medium text-ink hover:underline">
+                    {loan.book_title}
+                  </Link>
+                  <span className="type-caption text-ink-muted">
+                    <JalaliDate value={loan.created_at} style="short" />
+                  </span>
+                </div>
+                <StatusBadge meta={status.loan(loan.status)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="type-h3 text-ink">اختلاف‌ها</h2>
+        {user.disputes.length === 0 ? (
+          <p className="type-body-sm text-ink-muted">اختلافی برای امانت‌های این کاربر ثبت نشده است.</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border bg-surface">
+            {user.disputes.map((dispute) => (
+              <li key={dispute.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/admin/disputes/${dispute.id}`}
+                    className="type-body-sm font-medium text-ink hover:underline"
+                  >
+                    اختلاف {dispute.id}
+                  </Link>
+                  <StatusBadge meta={status.disputeType(dispute.type)} />
+                </div>
+                <StatusBadge meta={status.dispute(dispute.status)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

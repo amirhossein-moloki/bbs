@@ -1,0 +1,285 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/Vazirmatn-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * Token architecture: primitives live on :root as plain CSS variables.
+ * Semantic tokens are exposed to Tailwind through @theme inline, which
+ * generates utilities such as bg-surface, text-ink, border-border, ...
+ * Light theme only in MVP (ADR-022); a future dark theme maps the same
+ * semantic layer to different primitives.
+ */
+:root {
+  --paper: #f6f1e7;
+  --paper-deep: #efe8d8;
+  --surface-white: #ffffff;
+  --ink: #23211c;
+  --ink-muted: #6b6558;
+  --ink-subtle: #9c9587;
+  --border: #e2dac8;
+  --border-strong: #cfc4ab;
+  --olive: #4f6146;
+  --olive-hover: #3f4e38;
+  --olive-soft: #e7ebdf;
+  --amber: #c98a2e;
+  --amber-strong: #8a5a12;
+  --amber-soft: #f7e9cf;
+  --success: #2c7549;
+  --success-soft: #e4f0e7;
+  --warning: #8a5a12;
+  --warning-soft: #f7e9cf;
+  --danger: #b4443a;
+  --danger-strong: #9a342c;
+  --danger-soft: #f8e5e2;
+  --info: #2b5f9a;
+  --info-soft: #e4ecf6;
+  --focus-ring: #2b5f9a;
+  --disabled-bg: #e9e4d8;
+  --disabled-text: #9c9587;
+  --hover-overlay: rgb(35 33 28 / 0.06);
+  --overlay: rgb(35 33 28 / 0.45);
+
+  --background: var(--paper);
+  --surface: var(--surface-white);
+  --surface-elevated: var(--surface-white);
+  --surface-muted: var(--paper-deep);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-muted);
+  --text-muted: var(--ink-subtle);
+  --primary: var(--olive);
+  --primary-hover: var(--olive-hover);
+  --primary-soft: var(--olive-soft);
+  --on-primary: #ffffff;
+  --secondary: var(--ink);
+  --secondary-soft: var(--paper-deep);
+  --accent: var(--amber);
+  --accent-strong: var(--amber-strong);
+  --accent-soft: var(--amber-soft);
+}
+
+@theme inline {
+  --font-sans: "Vazirmatn", "Vazirmatn FD", Tahoma, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-secondary);
+  --color-ink-subtle: var(--text-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary);
+  --color-secondary-soft: var(--secondary-soft);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-focus: var(--focus-ring);
+  --color-disabled: var(--disabled-bg);
+  --color-disabled-text: var(--disabled-text);
+  --color-overlay: var(--overlay);
+  --color-hover: var(--hover-overlay);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgb(35 33 28 / 0.06);
+  --shadow-modal: 0 8px 24px rgb(35 33 28 / 0.08);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--olive-soft);
+    color: var(--ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer utilities {
+  .type-caption {
+    font-size: 0.75rem;
+    line-height: 1.6;
+  }
+
+  .type-label {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    font-weight: 500;
+  }
+
+  .type-body-sm {
+    font-size: 0.875rem;
+    line-height: 1.8;
+  }
+
+  .type-body {
+    font-size: 1rem;
+    line-height: 1.8;
+  }
+
+  .type-lead {
+    font-size: 1.125rem;
+    line-height: 1.8;
+  }
+
+  .type-h3 {
+    font-size: 1.5rem;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+
+  .type-h2 {
+    font-size: 1.75rem;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+
+  .type-h1 {
+    font-size: 2rem;
+    line-height: 1.3;
+    font-weight: 700;
+  }
+
+  @media (min-width: 768px) {
+    .type-h1 {
+      font-size: 2.5rem;
+    }
+
+    .type-h2 {
+      font-size: 2rem;
+    }
+  }
+
+  .z-sticky {
+    z-index: 10;
+  }
+
+  .z-dropdown {
+    z-index: 40;
+  }
+
+  .z-overlay {
+    z-index: 50;
+  }
+
+  .z-modal {
+    z-index: 60;
+  }
+
+  .z-toast {
+    z-index: 70;
+  }
+
+  .animate-overlay {
+    animation: bss-fade-in 150ms ease-out;
+  }
+
+  .animate-dialog {
+    animation: bss-dialog-in 200ms ease-out;
+  }
+
+  .animate-sheet {
+    animation: bss-sheet-in 250ms ease-out;
+  }
+
+  .animate-toast {
+    animation: bss-toast-in 200ms ease-out;
+  }
+}
+
+@keyframes bss-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bss-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes bss-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bss-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

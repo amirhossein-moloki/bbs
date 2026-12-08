@@ -1,0 +1,63 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import type { DbAdmin, DbUser } from "@/server/mock/db";
+import {
+  ACCESS_COOKIE,
+  ADMIN_ACCESS_COOKIE,
+  resolveAdminSession,
+} from "@/server/mock/auth";
+import { can, type AdminCapability } from "@/server/mock/admin";
+import { apiServer } from "@/lib/server/api";
+import type { UserMe } from "@/lib/types";
+
+function toViewer(me: UserMe): DbUser {
+  return {
+    id: me.id,
+    phone: me.phone,
+    display_name: me.display_name,
+    avatar_url: me.avatar_url,
+    bio: me.bio,
+    city_id: me.city?.id ?? 1,
+    status: me.status,
+    joined_at: me.joined_at,
+    stats: {
+      completed_loans: me.stats.completed_loans,
+      on_time_returns: me.stats.on_time_returns,
+      late_returns: me.stats.late_returns,
+      damages: me.stats.damages,
+      lost: me.stats.lost,
+    },
+  };
+}
+
+export async function getViewer(): Promise<DbUser | null> {
+  const jar = await cookies();
+  if (!jar.get(ACCESS_COOKIE)) return null;
+  try {
+    return toViewer(await apiServer<UserMe>("/me"));
+  } catch {
+    return null;
+  }
+}
+
+export async function requireViewer(next = "/dashboard"): Promise<DbUser> {
+  const user = await getViewer();
+  if (user) return user;
+  const jar = await cookies();
+  if (jar.get("bss_rt")) {
+    redirect(`/session/refresh?next=${encodeURIComponent(next)}`);
+  }
+  redirect(`/auth?next=${encodeURIComponent(next)}`);
+}
+
+export async function getAdmin(): Promise<DbAdmin | null> {
+  const jar = await cookies();
+  return resolveAdminSession(jar.get(ADMIN_ACCESS_COOKIE)?.value);
+}
+
+export async function requireAdmin(capability?: AdminCapability): Promise<DbAdmin> {
+  const admin = await getAdmin();
+  if (!admin) redirect("/admin/login");
+  if (capability && !can(admin, capability)) redirect("/forbidden?from=admin");
+  return admin;
+}

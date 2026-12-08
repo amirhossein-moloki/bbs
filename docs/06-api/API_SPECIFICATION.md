@@ -28,12 +28,12 @@ Errors: AUTH_001, AUTH_005, AUTH_006, SMS_001.
 ```json
 { "challenge_id": "uuid", "code": "123456" }
 ```
-200 → sets cookies; `{ "user": { "id","display_name","city_id","status" }, "onboarded": false }`
+200 → sets HttpOnly cookies; `{ "user": <same shape as GET /me>, "onboarded": false }`
 Errors: AUTH_002/003/004/006.
 
 ### POST `/auth/refresh`
-No body; refresh cookie required. 200 rotates cookies.
-Errors: AUTH_007.
+No body; refresh cookie required. 200 rotates cookies → `{ "user": <same shape as GET /me> }`.
+Errors: AUTH_007 (reuse revokes the session).
 
 ### POST `/auth/logout`
 Revokes current session, clears cookies. 204.
@@ -48,34 +48,57 @@ Revokes current session, clears cookies. 204.
 ```
 
 ### PATCH `/me`
-`{ "display_name":"...", "city_id":1, "bio":"..." }` → 200 profile.
-Errors: PROFILE_001.
+`{ "display_name":"...", "city_id":1, "bio":"..." }` → 200 profile (same shape as GET `/me`).
+`bio: null` clears it. Errors: PROFILE_001, VALIDATION_001.
 
 ### POST `/me/avatar`
-`multipart/form-data` field `file`. 200 `{ "avatar_url": "..." }`. Errors: PROFILE_002, UPLOAD_001.
+`multipart/form-data` field `file` (image only). 200 `{ "avatar_url": "https://..." }` — an
+absolute public URL served from the public storage bucket. Errors: PROFILE_002, UPLOAD_001.
 
 ### GET `/users/:id` (public)
 Display name, city, avatar, `joined_at` (month), stats, rating summary, recent visible
 ratings (last 5). No phone. 404 NOT_FOUND_001.
 
+## 2.1 Reference data
+
+Public, cacheable, no auth. Used by filters, forms, and onboarding.
+
+### GET `/cities`
+200 → `{ "data": [{ "id": 1, "name_fa": "تهران", "slug": "tehran" }] }`
+
+### GET `/categories`
+200 → `{ "data": [{ "id": 5, "name_fa": "ادبیات", "slug": "literature" }] }`
+
+### GET `/settings/public`
+Public display settings only (no finance internals, no admin values). 200:
+`{ "participation_amount_irr": 200000, "payment_deadline_hours": 24,
+"active_loans_limit": 2, "renewal_days": 15, "dispute_window_days": 7,
+"rating_window_days": 30, "max_book_images": 3, "max_active_listings": 10 }`
+
 ## 3. Books
 
 ### GET `/books`
-Query: `q`, `category_id`, `city_id`, `condition`, `owner_id`, `sort=newest`, `page`, `limit`.
+Query: `q`, `category_id`, `city_id`, `condition`, `availability=available|on_loan|all`
+(default `available`), `owner_id`, `sort=newest|oldest|title|duration`, `page`, `limit`.
 200:
 ```json
 { "data":[{ "id":"...", "title":"...", "author":"...", "cover_url":"...",
   "condition":"good", "city":{"id":1,"name_fa":"تهران"},
   "duration_days":15, "owner":{"id":"...","display_name":"رضا","avg_rating":4.5},
-  "created_at":"..." }],
+  "availability":"available", "created_at":"..." }],
   "meta":{ "page":1,"limit":20,"total":42,"has_next":true } }
 ```
-Only `status=active` and not currently on loan (unless `owner_id` self query).
+Only `status=active` books. With `availability=available` (default) books currently on a
+non-terminal loan are excluded.
+
+### GET `/me/books`
+Owner's own listings, including paused/hidden/removed. Query `status=active|paused|hidden|removed`,
+`page`, `limit`. Items are book cards plus `availability` and `status`. Auth required.
 
 ### GET `/books/:id`
 200 full listing + `availability` (`available|awaiting_payment|on_loan|paused|removed`),
-`is_owner`, `my_pending_request`, images (cover first), owner public card, similar (4).
-404 BOOK_007.
+`active_loan_id?`, `is_owner`, `my_pending_request`, images (cover first), owner public card,
+similar (4). 404 BOOK_007.
 
 ### POST `/books`
 ```json
@@ -108,8 +131,9 @@ No body (optional `note` ≤300 not displayed? omit in MVP). 201:
 Errors: REQ_001/002/003/004.
 
 ### GET `/me/requests` · GET `/me/incoming-requests`
-Filters `status`, paginated; items include book summary, counterparty public summary,
-timestamps, resulting `loan_id` if any.
+Filters `status`, paginated; items include `role` (`owner|borrower`), book summary
+(`id`, `title`, `author`, `cover_url`), counterparty public summary, timestamps,
+`conversation_id`, and resulting `loan_id` if any.
 
 ### GET `/requests/:id`
 Participant only (owner/borrower). 404 if not. Includes `conversation_id`, counterparty
@@ -207,6 +231,10 @@ Participant, case open/under_review; multipart `file`; max 5. 201 `{ "id","url" 
 Participant. My conversations, newest activity first: `conversation_id`, counterparty
 public summary, `request_id`, `loan_id?`, `last_message` excerpt, `unread_count`,
 `updated_at`.
+
+### GET `/conversations/:id`
+Participant. Conversation header: counterparty public summary, book, `request_id`,
+`loan_id?`, `writable`, `closed_reason?`. 404 for non-participants.
 
 ### GET `/conversations/:id/messages?before_id=&limit=50`
 Participant. Newest first or chronological per spec: return ascending within page.
@@ -314,3 +342,95 @@ Admin records payout afterwards via ledger endpoint.
 
 Implementers should maintain `docs/06-api/openapi.yaml` generated from code annotations
 (utoipa) once backend scaffolding exists; this document is the normative contract until then.
+
+## 12. Sandbox mock implementation (frontend, 2026-12-08)
+
+The Next.js app serves this contract from `web/app/api/v1/[...path]/route.ts` against an
+in-memory, seeded store (`web/server/mock/`). It is a **sandbox**, not a backend.
+
+Contract alignment: handover/return start+confirm, `POST|DELETE /loans/:id/share-phone`,
+`GET /admin/ledgers/:ledger/export.csv`, `POST /admin/disputes/:id/payout-record`, and
+`POST /admin/ledgers/adjustment` (ledger in body) match this document.
+
+Documented sandbox simplifications (must be revisited by the backend):
+
+| Area | Sandbox behavior | Required backend behavior |
+|---|---|---|
+| Dispute evidence | JSON `{ "images": [dataUrl] }` (max 5) | multipart file upload + signed URLs |
+| Payout record | `{ "reference": "..." }` marks the decision's compensation as paid | creates `compensation_out` ledger entry with cap/balance checks |
+| Payment callback | accepts GET or POST; verifies against mock provider state | GET callback verified with Zibal, server-side |
+| Code send | returns full code state (no plaintext) | may return the documented subset `{expires_in, sent_to}` |
+| Mock payments | `POST /payments/mock/complete` (dev only, disabled by `BSS_DISABLE_MOCK_PAYMENTS=1`) | not present in production |
+| Chat realtime | client is WS-ready via `NEXT_PUBLIC_CHAT_WS_URL`; falls back to polling | WS `/ws/conversations/:id` with origin/cookie auth |
+
+Backend status (M2, 2026-12-08): auth/OTP, refresh rotation, CSRF, profile and avatar,
+admin auth, health, and the reference endpoints in §2.1 are implemented against
+PostgreSQL with mock SMS and either mock local storage or S3/MinIO. M2 implements
+`GET /users/:id`, books CRUD/images/search (§3), request create/cancel/accept/reject
+(§4), conversations/messages/report and `WS /ws/conversations/:id` (§9), and
+notifications with read state (§9). The frontend still serves its own mock layer until
+switched at the end of M2.
+
+M2 backend notes:
+
+- `POST /books/:id/requests` and `POST /books` return `PROFILE_001` (403) until the
+  user completes onboarding; all other lending endpoints additionally require an
+  active account.
+- Accepting a request atomically creates the `awaiting_payment` loan and its pending
+  payment row, marks the request accepted, and expires every other `pending` request
+  for the book. Payment/deadline jobs are M3.
+- Chat is WebSocket-first with REST fallback; the event is `message.created`. The
+  schema has no per-message read receipts, so `unread_count` in `GET /conversations`
+  is currently always `0`.
+- `GET /books/:id` computes `availability` as `removed|paused|awaiting_payment|on_loan|available`;
+  `awaiting_payment` is distinct from `on_loan` after acceptance.
+
+Backend status (M3, 2026-12-08): loans and money are implemented against PostgreSQL
+with the mock payment provider; every endpoint in §5 except ratings and disputes:
+
+- `GET /me/loans` (`role=borrower|owner`, `status` group `open|cancelled` or exact,
+  paginated) and `GET /loans/:id` (participant only, `actions` computed server-side)
+  return the same field names the frontend sandbox used, so the M3 web switch needs no
+  contract changes.
+- `POST /loans/:id/payment` (borrower, `awaiting_payment`, before deadline) creates the
+  pending payment row with snapshotted `amount_irr`, `fund_share_irr`,
+  `platform_share_irr` from settings `participation_amount_irr` (200000) and
+  `fund_share_percent` (75). `GET /payments/callback?trackId=` verifies with the provider,
+  is idempotent by `track_id` (replays short-circuit), writes the append-only
+  `fund_ledger`/`platform_ledger` rows and the `loan_events` row in one transaction, then
+  307-redirects to `<APP_URL>/payment/result?status=paid|failed&loan=<id>`.
+- Handover/return start+confirm: codes are HMAC-SHA256 with `code_pepper`, TTL 600 s,
+  max 5 attempts, 120 s cooldown and a per-hour cap from settings; a failed or expired
+  attempt is persisted (attempt counter/consumed state committed even though the
+  transition returns an error). Confirm returns `{status,due_date|returned_at}`.
+- `POST /loans/:id/cancel` refunds only while `payment.status=paid` and
+  `handover_confirmed_at IS NULL`, reversing both ledger entries exactly and marking
+  `refund_status=processing|completed`; after handover it fails with REQ_005.
+- Renewal (`renew`, `approve`, `reject`) and `POST|DELETE /loans/:id/share-phone` are
+  implemented as documented; `DELETE` returns 204.
+- Background `jobs::run_once` (startup + tick): purge OTP challenges → payment
+  reconciliation (verify pending sessions older than 15 min, mark failed after 2 h as
+  `session_expired`) → expire unpaid loans at deadline (skipping loans whose payment is
+  still pending, releasing the book and notifying both sides) → expire stale `pending`
+  requests (48 h) → due/overdue reminders (due-2, due-day, overdue-3, overdue-7) →
+  refund retry. Reminders and expiries are idempotent via `loan_events.event_key`.
+- `POST /payments/mock/complete` (test env + mock provider only) completes/fails a
+  pending payment without a gateway so the whole flow is testable offline.
+
+M3 not yet implemented: ratings (§5 `POST /loans/:id/ratings`), disputes (§5/§8), admin
+loans/ledgers (§8), and real Zibal/Melipayamak credentials (adapters exist; mock
+providers remain the active path until `.env` holds sandbox keys).
+
+Local/test-only helper (never enabled in staging or production): `GET /test/last-code?phone=`
+returns `{ "code": "<6 digits>" }` for the latest mock-SMS OTP; it requires the constant-time
+`x-test-secret` header and is only mounted when `APP_ENV` is `local` or `test`.
+
+Known gaps (no endpoint exists in the sandbox; UI is honest about it):
+
+- G-01: `GET /cities`, `GET /categories` — **implemented in the backend** (§2.1); the
+  frontend sandbox still reads them from its mock store until the M2 frontend switch.
+- G-02: account deactivation and session listing (`/me/sessions`) — profile shows a
+  disabled control with a support note.
+- G-03: moderation console (`/admin/messages/:id/hide`, `/admin/ratings/:id/hide`) —
+  not implemented; no page in the confirmed 44-page set.
+- Admin full phone reveal with audit entry — admins see masked phones only.

@@ -68,6 +68,10 @@ Validation errors may return multiple `details.fields[]` entries.
 | UPLOAD_001 | 502 | آپلود فایل ناموفق بود؛ دوباره تلاش کنید. |
 | LIMIT_001 | 429 | درخواست بیش از حد مجاز. |
 
+`PROFILE_001` is also the code for a lending action attempted before onboarding is
+complete: the API returns 403 with the message «برای انجام این کار ابتدا پروفایل خود را
+کامل کنید.» (same stable code, context-specific message).
+
 ### Books
 
 | Code | HTTP | Message (fa) |

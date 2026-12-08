@@ -237,3 +237,37 @@ beyond pilot; the product labels it "compensation fund", never "insurance".
 privacy, lending rules, fund rules. Book detail pages are server-rendered and indexable;
 no phone numbers, no exact location.
 **Consequences:** SSR required for catalog; sitemap for active listings.
+
+## ADR-031 — Frontend design system implementation
+**Status:** Accepted
+**Date:** 2026-12-08
+**Context:** The product docs defined a design direction (ADR-022: paper/olive/amber,
+Vazirmatn, RTL, light-only) but no code. A frozen, tokenized foundation is needed before
+any screen is built so AI agents and humans cannot drift on color, type, or spacing.
+**Decision:**
+- Implement the design system in the existing stack (ADR-012): Next.js App Router +
+  TypeScript + Tailwind CSS v4 (CSS-first `@theme inline`), Radix primitives for
+  interactive behavior, `cva` + `tailwind-merge` for variants, `lucide-react` for icons.
+  No additional styling or component framework is introduced.
+- Tokens are two-layer: primitive CSS variables on `:root`, semantic variables mapped to
+  Tailwind utilities via `@theme`. Feature code uses semantic utilities and `.type-*`
+  classes only; no hardcoded hex/px.
+- Persian numbers and Jalali dates are formatted with the built-in `Intl` API
+  (`fa-IR`, `persian` calendar, `Asia/Tehran`), not `date-fns-jalali` or similar, to
+  avoid an extra dependency and keep timezone/calendar behavior consistent.
+- Vazirmatn is self-hosted as a variable WOFF2 (OFL) from the official npm package;
+  no external font CDN (unreliable in Iran).
+- Light theme only for MVP (upheld from ADR-022); the semantic layer is structured so a
+  dark theme is a variable remap later, requiring a new ADR.
+- Accessibility-driven color updates to the ADR-022 draft: success `#2F7D4F` → `#2C7549`
+  (paper contrast 4.48 → 4.98) and warning text `#8A5A12` (3.23 → 5.25); amber stays for
+  surfaces/icons only. All pairs measured and recorded in `docs/07-design/COLOR_PALETTE.md`.
+- A noindex `/design` route renders tokens and primitives as a living reference; it is
+  internal, not linked from product navigation.
+- AGENTS.md gains §2.B "Design System First Rule": design docs are read before UI work,
+  tokens/patterns are mandatory, and missing patterns update docs + tokens before code.
+**Alternatives:** plain CSS modules; shadcn/ui copy-in components; MUI/Chakra; a Figma-first
+handoff. Rejected: extra dependency weight, RTL gaps, or no code-level enforcement.
+**Consequences:** Every screen starts from the same primitives; review can reject
+hardcoded values. Frontend work must keep `/design` and the docs in sync. Design tokens
+are the contract; changing them is a documented change, not a per-screen tweak.

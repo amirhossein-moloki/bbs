@@ -90,6 +90,23 @@ Any red gate blocks merge.
 - Frontend: critical forms and dialogs covered; no coverage target for layout.
 - Coverage is a signal, not a goal; critical paths require explicit tests regardless.
 
+## 8.A Frontend suite as implemented (2026-12-08)
+
+Command: `cd web && npm run test` (Vitest 5, jsdom, `tests/setup.ts`).
+Current result: **42 passed / 5 files**.
+
+| File | Covers |
+|---|---|
+| `tests/domain-lending.test.ts` (12) | request accept → 24 h payment window + atomic reject, borrower max loans, owner self-request, 48 h expiry job, 75/25 split ledger, idempotent payment success, authZ on init, code lock after 5 attempts, role gates, full lifecycle → due date, refund reversal pre-handover, no cancel post-handover |
+| `tests/auth.test.ts` (9) | OTP login/session, pending profile, attempts left, AUTH_004 lock, AUTH_006, cooldown AUTH_005, SMS failure, admin roles, AUTH_008 |
+| `tests/admin.test.ts` (9) | capability matrix, settings ranges + audit, suspend, force-cancel refund rules, dispute claim/decision, compensation cap, payout duplicate |
+| `tests/format.test.ts` (9) | Persian digits, Toman/IRR, Jalali formatting |
+| `tests/auth-form.test.tsx` (3) | invalid phone (no API), AUTH_006 redirect, onboarding redirect, paste OTP |
+
+Gate evidence (2026-12-08): `typecheck` clean, `lint` clean, `test` 42/42, `build`
+succeeds. Not yet present: Playwright E2E (T-049), automated axe scans; run those when a
+real backend exists.
+
 ## 9. Non-Functional Testing
 
 - **Accessibility:** axe checks on key screens; manual keyboard pass; contrast tokens.

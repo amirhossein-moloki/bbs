@@ -27,7 +27,8 @@ Full template: `.env.example`. Summary:
 | Uploads | MAX_IMAGE_BYTES, MAX_BOOK_IMAGES, MAX_DISPUTE_EVIDENCE |
 | Business seed | PARTICIPATION_AMOUNT_IRR, FUND_SHARE_PERCENT, COMPENSATION_CAP_IRR, PAYMENT_DEADLINE_HOURS, REQUEST_EXPIRY_HOURS, ACTIVE_LOANS_LIMIT, RENEWAL_DAYS, RENEWAL_MAX_COUNT, DISPUTE_WINDOW_DAYS |
 | Jobs | JOBS_ENABLED, JOB_TICK_SECONDS, REMINDER_DAYS_BEFORE, OVERDUE_REMINDER_DAYS |
-| Web | NEXT_PUBLIC_APP_NAME, NEXT_PUBLIC_API_BASE, NEXT_PUBLIC_ENABLE_ADMIN |
+| Web | NEXT_PUBLIC_APP_NAME, NEXT_PUBLIC_API_BASE, NEXT_PUBLIC_ENABLE_ADMIN, NEXT_PUBLIC_CHAT_WS_URL (optional; unset → chat polling) |
+| Sandbox | BSS_DISABLE_MOCK_PAYMENTS=1 disables `/payment/mock` and `POST /payments/mock/complete` |
 | Limits | RATE_GLOBAL_PER_MINUTE, RATE_AUTH_PER_MINUTE, RATE_UPLOAD_PER_MINUTE |
 
 ## 3. Local Setup
@@ -40,6 +41,23 @@ docker compose up -d db minio      # infra only
 cd api && cargo run                # :8080, runs migrations
 cd web && npm install && npm run dev
 ```
+
+## 3.A Frontend-only sandbox (current state)
+
+The `api/` crate does not exist yet. The web app runs standalone against its in-process
+mock layer; no database, network calls, or provider credentials are required.
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:3000 — mock OTP 123456, codes 123456
+```
+
+- Seeded admin phones: `09120000001` (admin), `09120000002` (support),
+  `09120000003` (dispute_reviewer); OTP is always `123456` in the sandbox.
+- Payment mock UI lives at `/payment/mock`; disable with `BSS_DISABLE_MOCK_PAYMENTS=1`.
+- All data is in-memory and resets on restart. This mode must never be deployed as a
+  production backend.
 
 Seed: migrations insert cities/categories/settings. Create a local admin:
 

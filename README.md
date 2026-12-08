@@ -17,8 +17,10 @@ run paid lending in the MVP.
 
 ## Status
 
-Documentation baseline (v0.1.0). Implementation has not started.
-See [docs/09-development/PROGRESS.md](docs/09-development/PROGRESS.md).
+Documentation baseline (v0.1.0) and **frontend design foundation** are in place
+(T-010 partial): design docs in `docs/07-design/`, Next.js app in `web/` with design
+tokens, Persian/Jalali formatting, and UI primitives. Product screens and the backend
+are next. See [docs/09-development/PROGRESS.md](docs/09-development/PROGRESS.md).
 
 ## Tech Stack
 
@@ -56,7 +58,13 @@ See [docs/09-development/PROGRESS.md](docs/09-development/PROGRESS.md).
 │   ├── 10-testing/      # strategy, cases, acceptance, QA checklist
 │   └── 11-deployment/   # deployment, environment, changelog
 ├── scripts/             # operational scripts (added during implementation)
-└── tests/               # cross-cutting E2E/acceptance assets (added during implementation)
+├── tests/               # cross-cutting E2E/acceptance assets (added during implementation)
+└── web/                 # Next.js app (frontend foundation)
+    ├── app/             # App Router: root layout, landing placeholder, /design reference
+    ├── components/      # ui/ primitives, format/ (Money, JalaliDate), design/ showcase
+    ├── lib/             # cn, Persian/Jalali formatters, copy module
+    ├── public/fonts/    # self-hosted Vazirmatn (OFL)
+    └── tests/           # Vitest unit tests (formatting)
 ```
 
 ## Documentation Map
@@ -70,8 +78,9 @@ Start here, in this order:
 5. [docs/04-architecture/ARCHITECTURE.md](docs/04-architecture/ARCHITECTURE.md)
 6. [docs/05-database/DATABASE_SCHEMA.md](docs/05-database/DATABASE_SCHEMA.md)
 7. [docs/06-api/API_SPECIFICATION.md](docs/06-api/API_SPECIFICATION.md)
-8. [docs/09-development/IMPLEMENTATION_PLAN.md](docs/09-development/IMPLEMENTATION_PLAN.md)
-9. [docs/09-development/TASKS.md](docs/09-development/TASKS.md)
+8. [docs/07-design/DESIGN_SYSTEM.md](docs/07-design/DESIGN_SYSTEM.md) (design docs index)
+9. [docs/09-development/IMPLEMENTATION_PLAN.md](docs/09-development/IMPLEMENTATION_PLAN.md)
+10. [docs/09-development/TASKS.md](docs/09-development/TASKS.md)
 
 ## Local Development (planned)
 

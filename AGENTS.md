@@ -72,6 +72,28 @@ Rules:
 - A skill never overrides this file or the docs; on conflict, docs win and the conflict
   goes to `PROGRESS.md`/`DECISIONS.md`.
 
+## 2.B Design System First Rule (mandatory)
+
+Before implementing any frontend feature, the AI agent MUST:
+
+1. Read the design documentation in `docs/07-design/` — at minimum `DESIGN_SYSTEM.md`,
+   `COLOR_PALETTE.md`, `TYPOGRAPHY.md`, `SPACING_AND_LAYOUT.md`, `COMPONENTS.md`,
+   `UI_GUIDELINES.md`, `PAGES.md`, and (for UI changes) `ACCESSIBILITY.md` and
+   `RESPONSIVE_DESIGN.md`.
+2. Use the established design system: semantic tokens/utilities from
+   `web/app/globals.css`, the `.type-*` scale, the primitives in `web/components/ui/`,
+   and the patterns specified for the page in `PAGES.md`.
+3. Not hardcode colors, typography, spacing, radii, shadows, or z-index; not introduce
+   a new UI library, font, or styling framework; not deviate from documented component
+   behavior without a design note in `docs/07-design/`.
+4. If a required design pattern is missing, update the design documentation and design
+   tokens (globals.css + `/design` showcase) BEFORE implementing it, then use the new
+   pattern everywhere.
+
+Persian RTL, Persian digits, Jalali dates, and WCAG 2.1 AA are part of the design system,
+not optional polish. A UI task is not done until `npm run lint`, `npm run typecheck`,
+`npm run test`, and `npm run build` pass and the affected screens match the docs.
+
 ## 3. Architecture Rules
 
 - One Rust crate (`api/`) with modules: `routes` → `handlers` → `services` →
@@ -165,11 +187,26 @@ cd api && cargo run                     # :8080
 cargo test                              # unit + integration
 sea-orm-cli migrate up                  # migrations (script: scripts/migrate.sh)
 # frontend
-cd web && npm run dev                   # :3000
+cd web && npm run dev                   # :3000 — sandbox mock mode until api/ exists
 npm run lint && npm run typecheck && npm run test
+npm run build
 # everything
 docker compose up --build
 ```
+
+Current state (2026-12-08): `web/` and `api/` both exist. The Rust `api/` crate implements
+M1 auth/OTP/sessions, profile + avatar, admin auth, health, reference data, and mock/S3
+storage; M2 books/images/search, requests (create/cancel/accept/reject), chat (REST + WS),
+notifications, and public profiles; and M3 loans, payments (mock provider + Zibal adapter),
+handover/return codes, refunds, renewal, per-loan phone sharing, and background jobs
+(expiry, reconcile, reminders, refund retry) against PostgreSQL (see
+`docs/09-development/PROGRESS.md`). The Next.js app reads M1/M2 features from the real API
+through the server adapter (`web/lib/server/data.ts`); loans/payments/disputes and admin
+pages still run on the in-memory mock (`web/server/mock/`) until the M3 frontend switch and
+M4. Mock OTP and handover/return codes are `123456`; `/test/last-code` exists only when
+`APP_ENV` is `local`/`test`. Zibal and Melipayamak adapters exist but real sandbox
+credentials are not configured yet; ratings, disputes, admin business APIs, and hardening
+remain to be built. Never describe mock payment/SMS/chat as production integrations.
 
 ## 10. Review Checklist Before Finishing a Session
 

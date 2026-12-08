@@ -210,9 +210,35 @@ flowchart TD
 | Situation | User sees | System does |
 |---|---|---|
 | OTP expired | "کد منقضی شده؛ ارسال مجدد" | New challenge allowed after cooldown |
-| Book taken meanwhile | "این کتاب دیگر در دسترس نیست" | Request auto-cancelled with reason |
+| Book taken meanwhile | "این کتاب دیگر در دسترس نیست" | Request shows its terminal state; UI refreshes availability |
 | Payment failed | "پرداخت ناموفق؛ دوباره تلاش کنید" | Keep loan until deadline; log attempt |
 | Handover code wrong | "کد صحیح نیست (۲ تلاش باقی)" | Attempt count; invalidate at 5 |
 | No-show at meeting | Cancel flow / dispute guidance | Refund if pre-handover |
 | Return disputed | "پرونده در حال بررسی" | Dispute queue; SLA per ops |
 | Admin blocked action | "دسترسی ندارید" | 403 + audit of denied attempt (admin only) |
+
+---
+
+## 13. Page Mapping (2026-12-08)
+
+This section links each operational flow to the pages defined in `PAGE_INVENTORY.md` and
+`PAGE_SPECIFICATIONS.md`. It does not change the flows above.
+
+| Flow | Pages |
+|---|---|
+| 1. Discover/request/accept | PUB-01, PUB-02, PUB-03, AUTH-01, AUTH-02, LOAN-01, LOAN-02, MSG-02 |
+| 2. Login/onboarding | AUTH-01, AUTH-02, USR-01, USR-02, SYS-03 |
+| 3. List a book | BOOK-02, BOOK-04, BOOK-01, PUB-03 |
+| 4. Browse/search | PUB-01, PUB-02, PUB-03, AUTH-01 |
+| 5. Pay | LOAN-04, FIN-01, ADM-07, ADM-11/12 |
+| 6. Handover | LOAN-04, MSG-02, LOAN-03 |
+| 7. Active/return | LOAN-03, LOAN-04, USR-03, TRUST-01 |
+| 8. Renewal | LOAN-04, LOAN-03, USR-03 |
+| 9. Dispute | LOAN-04, TRUST-02, TRUST-03, ADM-08, ADM-09, ADM-11, USR-03 |
+| 10. Settings | ADM-10, ADM-11, ADM-12, ADM-13 |
+| 11. Suspend | ADM-04, SYS-03, SYS-02 |
+| 12. Errors/recovery | SYS-01, SYS-02, SYS-03, AUTH-01, AUTH-02, FIN-01 |
+
+Presentation decisions (dialogs, tabs, states) are listed in `PAGE_INVENTORY.md` §5. Where
+this file and a page spec differ, the product docs (PRD/FEATURES/SRS) win and the conflict
+is recorded in `PAGE_INVENTORY.md` §7.
