@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FlaskConical } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
@@ -9,15 +8,12 @@ import { Money } from "@/components/format/money";
 import { apiFetch, messageOf } from "@/lib/api/client";
 
 export function MockGateway({
-  loanId,
   paymentId,
   amountIrr,
 }: {
-  loanId: string;
   paymentId: string;
   amountIrr: number;
 }) {
-  const router = useRouter();
   const [busy, setBusy] = useState<"success" | "failure" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,14 +21,14 @@ export function MockGateway({
     setBusy(success ? "success" : "failure");
     setError(null);
     try {
-      await apiFetch("/api/v1/payments/mock/complete", {
-        method: "POST",
-        body: { payment_id: paymentId, success },
-      });
-      router.push(
-        `/payment/result?loan=${encodeURIComponent(loanId)}&payment=${encodeURIComponent(paymentId)}`,
+      const result = await apiFetch<{ redirect_url: string }>(
+        "/api/v1/payments/mock/complete",
+        {
+          method: "POST",
+          body: { payment_id: paymentId, success },
+        },
       );
-      router.refresh();
+      window.location.assign(result.redirect_url);
     } catch (err) {
       setError(messageOf(err));
       setBusy(null);

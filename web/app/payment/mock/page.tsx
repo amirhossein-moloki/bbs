@@ -79,7 +79,6 @@ export default async function MockPaymentPage({
             ) : (
               <>
                 <MockGateway
-                  loanId={loan.id}
                   paymentId={paymentId}
                   amountIrr={loan.payment.amount_irr}
                 />

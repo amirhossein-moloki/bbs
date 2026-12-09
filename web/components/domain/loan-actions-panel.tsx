@@ -175,7 +175,7 @@ export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
   async function decideRenewal(approve: boolean) {
     await run(
       () =>
-        apiFetch(`/api/v1/loans/${loan.id}/renewal/${approve ? "approve" : "reject"}`, {
+        apiFetch(`/api/v1/loans/${loan.id}/renew/${approve ? "approve" : "reject"}`, {
           method: "POST",
         }),
       {
