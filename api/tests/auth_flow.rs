@@ -39,7 +39,13 @@ fn test_config() -> Config {
 }
 
 async fn setup() -> (Router, AppState) {
-    let config = std::sync::Arc::new(test_config());
+    setup_with(|_| {}).await
+}
+
+async fn setup_with(mutate: impl FnOnce(&mut Config)) -> (Router, AppState) {
+    let mut config = test_config();
+    mutate(&mut config);
+    let config = std::sync::Arc::new(config);
     let database = db::connect(&config).await.expect("test database");
     MIGRATED
         .get_or_init(|| async {
@@ -185,6 +191,26 @@ async fn login(router: &Router, state: &AppState, phone: &str) -> String {
     .await;
     assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
     reply.cookie_header().expect("user cookies")
+}
+
+#[tokio::test]
+async fn skip_otp_accepts_fixed_code_for_live_challenge() {
+    let (router, _state) = setup_with(|config| config.skip_otp = true).await;
+    let phone = unique_phone();
+    let challenge = request_otp(&router, &phone).await;
+
+    let verified = send(
+        &router,
+        json_request(
+            Method::POST,
+            "/api/v1/auth/otp/verify",
+            Some(json!({"challenge_id": challenge, "code": "000000"})),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(verified.status, StatusCode::OK, "{:?}", verified.body);
+    assert!(verified.cookie_header().is_some());
 }
 
 #[tokio::test]

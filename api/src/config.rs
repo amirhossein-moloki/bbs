@@ -92,6 +92,7 @@ pub struct Config {
     pub otp_max_attempts: i16,
     pub otp_resend_cooldown_seconds: i64,
     pub otp_hourly_limit: i64,
+    pub skip_otp: bool,
     pub code_ttl_seconds: i64,
     pub code_max_attempts: i16,
     pub code_resend_cooldown_seconds: i64,
@@ -236,6 +237,7 @@ impl Config {
             otp_max_attempts: parse("OTP_MAX_ATTEMPTS", 5)?,
             otp_resend_cooldown_seconds: positive("OTP_RESEND_COOLDOWN_SECONDS", 60)?,
             otp_hourly_limit: positive("OTP_HOURLY_LIMIT", 5)?,
+            skip_otp: parse_bool("SKIP_OTP", false)?,
             code_ttl_seconds: positive("CODE_TTL_SECONDS", 600)?,
             code_max_attempts: parse("CODE_MAX_ATTEMPTS", 5)?,
             code_resend_cooldown_seconds: positive("CODE_RESEND_COOLDOWN_SECONDS", 120)?,
@@ -313,6 +315,9 @@ impl Config {
                 return Err(ConfigError::new(
                     "STORAGE_PROVIDER=mock is refused in production",
                 ));
+            }
+            if self.skip_otp {
+                return Err(ConfigError::new("SKIP_OTP=true is refused in production"));
             }
         }
         if self.sms_provider == SmsProviderKind::Melipayamak {

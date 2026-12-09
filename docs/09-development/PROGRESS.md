@@ -46,6 +46,17 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 - No API/UI change: the existing `/references/authors|translators|publishers`
   suggestion endpoints serve the new rows.
 
+### 2026-12-09 — Optional SKIP_OTP login bypass for non-production
+- User request: allow login with code `000000` when an env flag is enabled.
+- `config.rs`: `skip_otp` from `SKIP_OTP` (default false); startup **refused** when
+  `APP_ENV=production`; `otp::verify` accepts `000000` only for a live, unexpired
+  challenge and still consumes it (normal session issuance, user + admin login).
+- Startup logs a warning while the flag is active; no code/phone is logged.
+- Tests: new `skip_otp_accepts_fixed_code_for_live_challenge`; existing test proves
+  `000000` still fails when the flag is off. `cargo fmt --check`, clippy `-D warnings`,
+  `cargo test` (13 integration tests across auth/lending) pass.
+- Docs: `.env.example`, `AUTHENTICATION.md` (bypass rules).
+
 ### 2026-12-09 — Editorial frontend redesign + real-browser QA (ADR-035)
 - User request: install relevant design skills and redesign the entire implemented BSS
   frontend into a distinctive, production-quality product surface without changing

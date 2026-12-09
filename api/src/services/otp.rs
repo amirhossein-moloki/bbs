@@ -137,7 +137,8 @@ pub async fn verify(state: &AppState, challenge_id: Uuid, code: &str) -> AppResu
         return Err(AppError::AuthCodeExpired);
     }
 
-    if !hmac::verify_hmac(&state.config.otp_pepper, code, &challenge.code_hash) {
+    let bypass = state.config.skip_otp && code == "000000";
+    if !bypass && !hmac::verify_hmac(&state.config.otp_pepper, code, &challenge.code_hash) {
         let attempts = challenge.attempts.saturating_add(1);
         let updated = otp::increment_attempts(&txn, challenge, attempts).await?;
         if attempts >= updated.max_attempts {

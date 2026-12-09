@@ -31,6 +31,11 @@ One normalized phone = one account (`UNIQUE`).
 Compare with constant-time equality. The OTP response never reveals whether the phone
 exists (same response shape for new/existing).
 
+**Development bypass (non-production only).** With `SKIP_OTP=true`, the code `000000`
+verifies any live, unexpired challenge (it is still consumed normally) for both user and
+admin login. The API logs a startup warning while it is active and refuses to start when
+`APP_ENV=production`; never enable it on a public deployment.
+
 ## 4. Login / Registration Flow
 
 ```mermaid

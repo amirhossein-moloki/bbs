@@ -74,6 +74,9 @@ async fn main() {
         address = %config.bind_addr,
         "bss api starting"
     );
+    if config.skip_otp {
+        tracing::warn!("SKIP_OTP enabled: 000000 accepts any live OTP challenge");
+    }
 
     if let Err(err) = axum::serve(
         listener,
