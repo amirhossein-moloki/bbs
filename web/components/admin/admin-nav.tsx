@@ -14,6 +14,7 @@ import {
   Scale,
   ScrollText,
   Settings,
+  ShieldCheck,
   Users,
   Wallet,
   type LucideIcon,
@@ -35,6 +36,7 @@ export interface AdminNavItem {
 const NAV_ITEMS: AdminNavItem[] = [
   { href: "/admin", label: "داشبورد", icon: LayoutDashboard, capability: "all" },
   { href: "/admin/users", label: "کاربران", icon: Users, capability: "users" },
+  { href: "/admin/admins", label: "مدیران", icon: ShieldCheck, capability: "admins" },
   { href: "/admin/books", label: "کتاب‌ها", icon: LibraryBig, capability: "books" },
   { href: "/admin/loans", label: "امانت‌ها", icon: BookOpenCheck, capability: "loans" },
   { href: "/admin/disputes", label: "اختلاف‌ها", icon: Scale, capability: "disputes" },

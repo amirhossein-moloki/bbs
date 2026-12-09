@@ -36,6 +36,32 @@ pub fn normalize(input: &str) -> Option<String> {
     }
 }
 
+pub fn search_digits(input: &str) -> Option<String> {
+    let mut digits = String::with_capacity(14);
+    for ch in input.chars() {
+        if let Some(digit) = ascii_digit(ch) {
+            digits.push(digit);
+        } else if ch.is_whitespace() || matches!(ch, '-' | '(' | ')' | '.' | '+') {
+            continue;
+        } else {
+            return None;
+        }
+    }
+    if digits.is_empty() {
+        return None;
+    }
+    if digits.starts_with("0098") && digits.len() > 4 {
+        Some(format!("0{}", &digits[4..]))
+    } else if digits.starts_with("98")
+        && digits.len() > 2
+        && digits.as_bytes().get(2) == Some(&b'9')
+    {
+        Some(format!("0{}", &digits[2..]))
+    } else {
+        Some(digits)
+    }
+}
+
 pub fn mask(phone: &str) -> String {
     if phone.len() == 11 {
         format!("{}***{}", &phone[..4], &phone[7..])
@@ -81,5 +107,12 @@ mod tests {
     fn masks_phone() {
         assert_eq!(mask("09123456789"), "0912***6789");
         assert_eq!(mask("short"), "***");
+    }
+
+    #[test]
+    fn extracts_search_digits() {
+        assert_eq!(search_digits("۰۹۱۲").as_deref(), Some("0912"));
+        assert_eq!(search_digits("+98912").as_deref(), Some("0912"));
+        assert_eq!(search_digits("سارا"), None);
     }
 }

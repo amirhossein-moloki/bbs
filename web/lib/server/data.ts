@@ -1,5 +1,9 @@
 import { apiServer } from "@/lib/server/api";
 import type {
+  AdminAccount,
+  AdminAccountSummary,
+  AdminUserDetail,
+  AdminUserRow,
   Availability,
   BookCardItem,
   BookDetail,
@@ -742,4 +746,76 @@ export async function listNotifications(options: {
 export async function unreadCount(): Promise<number> {
   const result = await apiServer<{ count: number }>("/notifications/unread-count");
   return result.count;
+}
+
+interface ApiAdminUserRow {
+  id: string;
+  display_name: string;
+  phone_masked: string;
+  city: ApiCity | null;
+  status: AdminUserRow["status"];
+  joined_at: string;
+  loans_count: number;
+  admin_account?: AdminAccountSummary | null;
+}
+
+interface ApiAdminUserDetail extends ApiAdminUserRow {
+  phone: string;
+  bio: string | null;
+  suspended_reason?: string | null;
+  stats: UserStats;
+  loans: AdminUserDetail["loans"];
+  disputes: AdminUserDetail["disputes"];
+}
+
+export async function listAdminAccounts(options: {
+  q?: string;
+  role?: string;
+  is_active?: string;
+  page?: number;
+  limit?: number;
+}): Promise<Paginated<AdminAccount>> {
+  return apiServer<Paginated<AdminAccount>>(
+    `/admin/admins${query({
+      q: options.q,
+      role: options.role && options.role !== "all" ? options.role : undefined,
+      is_active: options.is_active && options.is_active !== "all" ? options.is_active : undefined,
+      page: options.page ?? 1,
+      limit: options.limit ?? 20,
+    })}`,
+  );
+}
+
+export async function listAdminUsers(options: {
+  q?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+}): Promise<Paginated<AdminUserRow>> {
+  const result = await apiServer<ApiPage<ApiAdminUserRow>>(
+    `/admin/users${query({
+      q: options.q,
+      status: options.status && options.status !== "all" ? options.status : undefined,
+      page: options.page ?? 1,
+      limit: options.limit ?? 20,
+    })}`,
+  );
+  return {
+    data: result.data.map((row) => ({
+      ...row,
+      city: row.city ?? UNKNOWN_CITY,
+      admin_account: row.admin_account ?? null,
+    })),
+    meta: result.meta,
+  };
+}
+
+export async function getAdminUserDetail(id: string): Promise<AdminUserDetail> {
+  const detail = await apiServer<ApiAdminUserDetail>(`/admin/users/${id}`);
+  return {
+    ...detail,
+    city: detail.city ?? UNKNOWN_CITY,
+    admin_account: detail.admin_account ?? null,
+    suspended_reason: detail.suspended_reason ?? null,
+  };
 }

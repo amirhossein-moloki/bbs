@@ -1,4 +1,5 @@
 use chrono::{DateTime, Utc};
+use sea_orm::sea_query::Expr;
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter, QueryOrder,
     QuerySelect, Set,
@@ -153,4 +154,37 @@ pub async fn revoke_admin<C: ConnectionTrait>(
     active.revoked_at = Set(Some(at));
     active.update(conn).await?;
     Ok(())
+}
+
+pub async fn revoke_all_admin_sessions<C: ConnectionTrait>(
+    conn: &C,
+    admin_id: Uuid,
+    at: DateTime<Utc>,
+) -> AppResult<u64> {
+    let result = admin_sessions::Entity::update_many()
+        .col_expr(admin_sessions::Column::RevokedAt, Expr::value(Some(at)))
+        .filter(admin_sessions::Column::AdminId.eq(admin_id))
+        .filter(admin_sessions::Column::RevokedAt.is_null())
+        .exec(conn)
+        .await?;
+    Ok(result.rows_affected)
+}
+
+pub async fn revoke_all_user_sessions<C: ConnectionTrait>(
+    conn: &C,
+    user_id: Uuid,
+    reason: &str,
+    at: DateTime<Utc>,
+) -> AppResult<u64> {
+    let result = user_sessions::Entity::update_many()
+        .col_expr(user_sessions::Column::RevokedAt, Expr::value(Some(at)))
+        .col_expr(
+            user_sessions::Column::RevokedReason,
+            Expr::value(Some(reason.to_string())),
+        )
+        .filter(user_sessions::Column::UserId.eq(user_id))
+        .filter(user_sessions::Column::RevokedAt.is_null())
+        .exec(conn)
+        .await?;
+    Ok(result.rows_affected)
 }

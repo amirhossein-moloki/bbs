@@ -1,4 +1,5 @@
 pub mod admin_auth;
+pub mod admin_users;
 pub mod auth;
 pub mod books;
 pub mod chat;

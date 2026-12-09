@@ -4,12 +4,13 @@ use bss_api::config::Config;
 use bss_api::db;
 use bss_api::entities::admin_users;
 use bss_api::repositories::admins;
-use bss_api::utils::phone;
-use sea_orm::DatabaseConnection;
+use bss_api::services::admin_users::{self as admin_service, CreateAdminInput};
+use bss_api::services::auth::ClientMeta;
+use bss_api::utils::{env as env_util, phone};
 
 #[tokio::main]
 async fn main() {
-    dotenvy::dotenv().ok();
+    env_util::load_env(None).ok();
     let config = match Config::from_env() {
         Ok(config) => Arc::new(config),
         Err(err) => {
@@ -26,7 +27,7 @@ async fn main() {
     };
 
     let raw_phone = std::env::var("ADMIN_PHONE").unwrap_or_default();
-    let Some(phone) = phone::normalize(&raw_phone) else {
+    let Some(normalized) = phone::normalize(&raw_phone) else {
         eprintln!("ADMIN_PHONE must be a valid Iranian mobile number");
         std::process::exit(1);
     };
@@ -45,34 +46,50 @@ async fn main() {
         std::process::exit(1);
     }
 
-    match upsert(&db, &phone, &name, &role).await {
-        Ok(()) => println!("admin ready: {} ({}, {})", phone::mask(&phone), name, role),
-        Err(err) => {
-            eprintln!("bootstrap failed: {err}");
+    match admins::find_by_phone(&db, &normalized).await {
+        Ok(Some(_)) => {
+            println!(
+                "admin ready: {} ({}, {})",
+                phone::mask(&normalized),
+                name,
+                role
+            );
+        }
+        Ok(None) => {
+            let meta = ClientMeta {
+                user_agent: Some("bootstrap_admin".to_string()),
+                ip_hash: None,
+            };
+            match admin_service::create_admin(
+                &db,
+                None,
+                CreateAdminInput {
+                    user_id: None,
+                    phone: Some(normalized.clone()),
+                    name: Some(name.clone()),
+                    role: role.clone(),
+                    reason: Some("bootstrap_admin".to_string()),
+                    upsert: false,
+                },
+                &meta,
+            )
+            .await
+            {
+                Ok(_) => println!(
+                    "admin ready: {} ({}, {})",
+                    phone::mask(&normalized),
+                    name,
+                    role
+                ),
+                Err(err) => {
+                    eprintln!("bootstrap failed: {}", err.message());
+                    std::process::exit(1);
+                }
+            }
+        }
+        Err(_) => {
+            eprintln!("bootstrap failed: admin lookup failed");
             std::process::exit(1);
         }
     }
-}
-
-async fn upsert(
-    db: &DatabaseConnection,
-    phone_value: &str,
-    name: &str,
-    role: &str,
-) -> Result<(), String> {
-    let existing = admins::find_by_phone(db, phone_value)
-        .await
-        .map_err(|_| "admin lookup failed".to_string())?;
-    if existing.is_some() {
-        return Ok(());
-    }
-    admins::insert(
-        db,
-        phone_value.to_string(),
-        name.to_string(),
-        role.to_string(),
-    )
-    .await
-    .map_err(|_| "admin insert failed".to_string())?;
-    Ok(())
 }

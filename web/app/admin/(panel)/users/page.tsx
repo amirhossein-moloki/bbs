@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Pagination } from "@/components/common/pagination";
 import { StatusBadge } from "@/components/domain/status-badge";
 import { JalaliDate } from "@/components/format/jalali-date";
+import { Badge } from "@/components/ui/badge";
 import { requireAdmin } from "@/lib/server/auth";
-import { listUsers } from "@/server/mock/admin";
+import { listAdminUsers } from "@/lib/server/data";
 import { status } from "@/lib/status";
 import { formatNumber } from "@/lib/format";
 
@@ -31,7 +32,7 @@ export default async function AdminUsersPage({
     ? params.status!
     : "all";
   const page = Number(params.page) > 0 ? Number(params.page) : 1;
-  const result = listUsers(admin, { q, status: statusFilter, page, limit: 20 });
+  const result = await listAdminUsers({ q, status: statusFilter, page, limit: 20 });
 
   return (
     <div className="flex flex-col gap-5">
@@ -40,9 +41,19 @@ export default async function AdminUsersPage({
           <p className="eyebrow">فهرست</p>
           <h1 className="type-h2 text-ink">کاربران</h1>
         </div>
-        <p className="type-caption text-ink-muted">
-          {formatNumber(result.meta.total)} کاربر
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="type-caption text-ink-muted">
+            {formatNumber(result.meta.total)} کاربر
+          </p>
+          {admin.role === "admin" ? (
+            <Link
+              href="/admin/admins"
+              className="type-body-sm rounded-sm border border-border-strong/50 bg-surface px-3.5 py-2 text-ink hover:bg-surface-muted"
+            >
+              مدیریت مدیران
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       <form
@@ -108,9 +119,16 @@ export default async function AdminUsersPage({
               result.data.map((user) => (
                 <tr key={user.id} className="border-b border-border hover:bg-surface-muted/60">
                   <td className="px-3 py-3">
-                    <Link href={`/admin/users/${user.id}`} className="type-body-sm font-medium text-ink hover:underline">
-                      {user.display_name}
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link href={`/admin/users/${user.id}`} className="type-body-sm font-medium text-ink hover:underline">
+                        {user.display_name}
+                      </Link>
+                      {user.admin_account ? (
+                        <Badge tone={user.admin_account.is_active ? "primary" : "neutral"}>
+                          {status.adminRole(user.admin_account.role)}
+                        </Badge>
+                      ) : null}
+                    </div>
                     <p className="type-caption text-ink-subtle" dir="ltr">
                       {user.id}
                     </p>

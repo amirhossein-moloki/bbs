@@ -9,9 +9,13 @@ use bss_api::{db, jobs, routes};
 use migration::{Migrator, MigratorTrait};
 use tracing_subscriber::EnvFilter;
 
+fn load_environment() {
+    bss_api::utils::env::load_env(None).ok();
+}
+
 #[tokio::main]
 async fn main() {
-    dotenvy::dotenv().ok();
+    load_environment();
 
     let config = match Config::from_env() {
         Ok(config) => Arc::new(config),

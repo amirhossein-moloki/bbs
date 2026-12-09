@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use axum::extract::DefaultBodyLimit;
 use axum::http::header;
 use axum::response::IntoResponse;
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, patch, post};
 use axum::Router;
 use tower::ServiceBuilder;
 use tower_http::services::ServeDir;
@@ -58,6 +58,24 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/auth", auth_limited)
         .nest("/admin/auth", admin_auth_limited)
         .route("/admin/me", get(handlers::admin_auth::me))
+        .route(
+            "/admin/admins",
+            get(handlers::admin_users::list_admins).post(handlers::admin_users::create_admin),
+        )
+        .route(
+            "/admin/admins/:id",
+            patch(handlers::admin_users::update_admin),
+        )
+        .route("/admin/users", get(handlers::admin_users::list_users))
+        .route("/admin/users/:id", get(handlers::admin_users::get_user))
+        .route(
+            "/admin/users/:id/suspend",
+            post(handlers::admin_users::suspend_user),
+        )
+        .route(
+            "/admin/users/:id/unsuspend",
+            post(handlers::admin_users::unsuspend_user),
+        )
         .route(
             "/me",
             get(handlers::me::get_me).patch(handlers::me::update_me),

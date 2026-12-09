@@ -10,7 +10,7 @@ pub const ADMIN_REFRESH_COOKIE: &str = "bss_ar";
 
 const USER_ACCESS_PATH: &str = "/";
 const USER_REFRESH_PATH: &str = "/api/v1/auth";
-const ADMIN_ACCESS_PATH: &str = "/api/v1/admin";
+const ADMIN_ACCESS_PATH: &str = "/";
 const ADMIN_REFRESH_PATH: &str = "/api/v1/admin/auth";
 
 fn same_site(value: CookieSameSite) -> SameSite {

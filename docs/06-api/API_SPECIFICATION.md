@@ -302,10 +302,15 @@ All under `/admin`, require admin token; role rules in AUTHORIZATION.md.
 `GET /admin/me` → `{ id, name, role }`.
 
 ### Users
-- `GET /admin/users?q=&status=&page=` — search by phone/name/id (phone masked in list).
-- `GET /admin/users/:id` — full profile, phone (masked for support), stats, loans.
+- `GET /admin/users?q=&status=&page=` — search by phone/name/id (phone masked in list; includes `admin_account` summary if the member's phone holds an admin row).
+- `GET /admin/users/:id` — full profile, phone (`full` for `admin`, masked for `support`/`dispute_reviewer`), stats, loans, `admin_account`.
 - `POST /admin/users/:id/suspend` — `{ "reason": "..." }` (admin only).
-- `POST /admin/users/:id/unsuspend` — admin only.
+- `POST /admin/users/:id/unsuspend` — `{ "reason": "..." }` (admin only).
+
+### Admins
+- `GET /admin/admins?q=&role=&is_active=&page=&limit=` — list admin accounts (admin only; masked phones).
+- `POST /admin/admins` — `{ "user_id"?, "phone"?, "name"?, "role", "reason"? }` — promote an existing user or create an admin by phone (admin only; audited).
+- `PATCH /admin/admins/:id` — `{ "name"?, "role"?, "is_active"?, "reason"? }` — update name/role or toggle active state (admin only; revokes target admin sessions on role/deactivation; prevents self-lockout and last-admin removal).
 
 ### Books
 - `GET /admin/books?q=&status=&owner_id=`

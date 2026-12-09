@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, PhoneOff } from "lucide-react";
+import { ArrowRight, Phone, PhoneOff } from "lucide-react";
+import { AdminPromoteUserAction } from "@/components/admin/admin-promote-user-action";
 import { AdminUserSuspendAction } from "@/components/admin/admin-user-suspend-action";
 import { StatusBadge } from "@/components/domain/status-badge";
 import { JalaliDate } from "@/components/format/jalali-date";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { Stat } from "@/components/common/stat";
-import { AppError } from "@/lib/errors";
+import { ServerApiError } from "@/lib/server/api";
 import { requireAdmin } from "@/lib/server/auth";
-import { getUserDetail } from "@/server/mock/admin";
+import { getAdminUserDetail } from "@/lib/server/data";
 import { status } from "@/lib/status";
 
 export const metadata: Metadata = { title: "جزئیات کاربر" };
@@ -25,12 +26,13 @@ export default async function AdminUserDetailPage({
   const { id } = await params;
   let user;
   try {
-    user = getUserDetail(admin, id);
+    user = await getAdminUserDetail(id);
   } catch (error) {
-    if (error instanceof AppError && error.status === 404) notFound();
+    if (error instanceof ServerApiError && error.status === 404) notFound();
     throw error;
   }
   const suspended = user.status === "suspended";
+  const isFullAdmin = admin.role === "admin";
 
   return (
     <div className="flex flex-col gap-6">
@@ -56,7 +58,20 @@ export default async function AdminUserDetailPage({
             </p>
           </div>
         </div>
-        <AdminUserSuspendAction userId={user.id} suspended={suspended} />
+        {isFullAdmin ? (
+          <div className="flex flex-wrap items-start gap-3">
+            <AdminPromoteUserAction
+              userId={user.id}
+              displayName={user.display_name}
+              userStatus={user.status}
+              adminAccount={user.admin_account ?? null}
+              isSelf={user.admin_account?.id === admin.id}
+            />
+            {user.status !== "deactivated" ? (
+              <AdminUserSuspendAction userId={user.id} suspended={suspended} />
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -72,15 +87,20 @@ export default async function AdminUserDetailPage({
 
       <section className="flex flex-col gap-2 border-y border-border py-4">
         <div className="flex flex-wrap items-center gap-2">
-          <PhoneOff aria-hidden className="size-4 text-ink-muted" />
+          {isFullAdmin ? (
+            <Phone aria-hidden className="size-4 text-ink-muted" />
+          ) : (
+            <PhoneOff aria-hidden className="size-4 text-ink-muted" />
+          )}
           <h2 className="type-label text-ink">شمارهٔ تماس</h2>
         </div>
         <p className="type-body-sm text-ink" dir="ltr">
-          {user.phone_masked}
+          {isFullAdmin ? user.phone : user.phone_masked}
         </p>
         <p className="type-caption text-ink-muted">
-          نمایش کامل شماره فقط از مسیر مجاز و با ثبت در گزارش ممیزی انجام می‌شود؛ این نسخهٔ
-          پیش‌نمایش، نقطهٔ اتصال بک‌اند برای آن را ندارد.
+          {isFullAdmin
+            ? "شمارهٔ کامل برای نقش مدیر کل قابل مشاهده است؛ در فهرست‌ها و گزارش ممیزی همیشه به‌صورت ماسک‌شده ثبت می‌شود."
+            : "بر اساس ماتریس دسترسی، شمارهٔ تماس برای نقش شما به‌صورت ماسک‌شده نمایش داده می‌شود."}
         </p>
         {user.bio ? <p className="type-body-sm text-ink-muted">{user.bio}</p> : null}
       </section>
@@ -88,6 +108,7 @@ export default async function AdminUserDetailPage({
       {suspended ? (
         <Alert tone="warning" title="این کاربر در حال حاضر مسدود است">
           تا زمان برداشتن مسدودی، ورود او با پیام AUTH_006 رد می‌شود.
+          {user.suspended_reason ? ` دلیل: ${user.suspended_reason}` : ""}
         </Alert>
       ) : null}
 

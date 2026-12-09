@@ -35,8 +35,11 @@ beforeEach(() => {
 describe("capability matrix", () => {
   it("restricts settings, platform ledger and audit to the full admin", () => {
     expect(can(admin(1), "settings")).toBe(true);
+    expect(can(admin(1), "admins")).toBe(true);
     expect(can(admin(2), "settings")).toBe(false);
+    expect(can(admin(2), "admins")).toBe(false);
     expect(can(admin(3), "platform_ledger")).toBe(false);
+    expect(can(admin(3), "admins")).toBe(false);
     expect(can(admin(2), "audit")).toBe(false);
     expect(can(admin(3), "fund_ledger")).toBe(true);
     expect(can(admin(3), "claim_dispute")).toBe(true);

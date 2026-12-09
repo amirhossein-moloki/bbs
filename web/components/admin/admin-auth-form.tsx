@@ -8,6 +8,7 @@ import { CodeInput } from "@/components/ui/code-input";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { ApiClientError, apiFetch, codeOf, messageOf } from "@/lib/api/client";
+import { copy } from "@/lib/copy";
 import {
   isValidIranMobile,
   normalizePhoneInput,
@@ -54,8 +55,8 @@ export function AdminAuthForm({ next }: { next?: string }) {
     }
   }
 
-  async function verify() {
-    if (!challenge || code.length !== 6) {
+  async function verify(entered = code) {
+    if (!challenge || entered.length !== 6) {
       setError("کد شش‌رقمی را کامل وارد کنید.");
       return;
     }
@@ -64,7 +65,7 @@ export function AdminAuthForm({ next }: { next?: string }) {
     try {
       await apiFetch("/api/v1/admin/auth/otp/verify", {
         method: "POST",
-        body: { challenge_id: challenge.challenge_id, code },
+        body: { challenge_id: challenge.challenge_id, code: entered },
       });
       router.push(next && next.startsWith("/admin") ? next : "/admin");
       router.refresh();
@@ -86,10 +87,8 @@ export function AdminAuthForm({ next }: { next?: string }) {
   return (
     <div className="flex flex-col gap-4">
       {devCode ? (
-        <Alert tone="warning" title="محیط توسعه">
-          کد پیامکی در محیط توسعه با مقدار ثابت{" "}
-          <span dir="ltr">{toPersianDigits("123456")}</span> پذیرفته می‌شود.
-          شماره‌های کارکنان نمونه در دادهٔ آزمایشی تعریف شده‌اند.
+        <Alert tone="warning" title={copy.auth.mockTitle}>
+          {copy.auth.mockBody}
         </Alert>
       ) : null}
 
@@ -140,6 +139,7 @@ export function AdminAuthForm({ next }: { next?: string }) {
             label="کد ورود"
             value={code}
             onChange={setCode}
+            onComplete={(completed) => void verify(completed)}
             length={6}
             autoFocus
           />

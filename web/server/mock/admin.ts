@@ -36,6 +36,7 @@ import { toLoanDetail } from "./lending";
 
 export type AdminCapability =
   | "users"
+  | "admins"
   | "books"
   | "loans"
   | "force_cancel"
@@ -52,6 +53,7 @@ export type AdminCapability =
 const CAPABILITIES: Record<DbAdmin["role"], AdminCapability[]> = {
   admin: [
     "users",
+    "admins",
     "books",
     "loans",
     "force_cancel",

@@ -13,7 +13,7 @@ info:
       `Origin`/`Referer`. Swagger UI adds the header automatically.
     - Errors follow `{ "error": { "code", "message", "details?", "request_id" } }`.
 
-    Admin business endpoints (users/books/loans/disputes/ledgers/settings) and member
+    Other admin business endpoints (books/loans/disputes/ledgers/settings) and member
     disputes are not implemented yet and are intentionally absent from this contract.
   contact:
     name: BSS
@@ -43,7 +43,11 @@ tags:
   - name: Notifications
     description: In-app notifications.
   - name: Admin Auth
-    description: Employee OTP login (admin business APIs are not implemented yet).
+    description: Employee OTP login.
+  - name: Admin Management
+    description: Admin account creation, promotion, role updates, and activation toggles.
+  - name: Admin Users
+    description: Member lookup, details, and suspension management for the admin panel.
   - name: Ops
     description: Liveness and readiness.
 security: []
@@ -1212,6 +1216,201 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AdminIdentity" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/admins:
+    get:
+      tags: [Admin Management]
+      operationId: listAdmins
+      summary: List admin accounts
+      security: [{ adminCookieAuth: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: role
+          in: query
+          schema: { type: string, enum: [all, admin, support, dispute_reviewer] }
+        - name: is_active
+          in: query
+          schema: { type: string, enum: [all, "true", "false", active, inactive] }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Paginated admin accounts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedAdmins" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Admin Management]
+      operationId: createAdmin
+      summary: Create an admin account or promote an existing user
+      security: [{ adminCookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                user_id: { type: string, format: uuid, nullable: true }
+                phone: { type: string, nullable: true }
+                name: { type: string, minLength: 2, maxLength: 60, nullable: true }
+                role: { type: string, enum: [admin, support, dispute_reviewer] }
+                reason: { type: string, maxLength: 300, nullable: true }
+      responses:
+        "201":
+          description: Admin account created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAccount" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/admin/admins/{id}:
+    patch:
+      tags: [Admin Management]
+      operationId: updateAdmin
+      summary: Update an admin name, role, or activation state
+      security: [{ adminCookieAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 2, maxLength: 60, nullable: true }
+                role: { type: string, enum: [admin, support, dispute_reviewer], nullable: true }
+                is_active: { type: boolean, nullable: true }
+                reason: { type: string, maxLength: 300, nullable: true }
+      responses:
+        "200":
+          description: Updated admin account.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAccount" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/admin/users:
+    get:
+      tags: [Admin Users]
+      operationId: listAdminUsers
+      summary: Search and paginate member accounts
+      security: [{ adminCookieAuth: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string, enum: [all, pending_profile, active, suspended, deactivated] }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Paginated member accounts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedAdminUsers" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/admin/users/{id}:
+    get:
+      tags: [Admin Users]
+      operationId: getAdminUser
+      summary: Get full member details for the admin panel
+      security: [{ adminCookieAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Member details (phone is full for admin, masked for support/reviewer).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminUserDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/users/{id}/suspend:
+    post:
+      tags: [Admin Users]
+      operationId: suspendAdminUser
+      summary: Suspend a member account and revoke sessions
+      security: [{ adminCookieAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 300 }
+      responses:
+        "200":
+          description: Member suspended.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminUserRow" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/admin/users/{id}/unsuspend:
+    post:
+      tags: [Admin Users]
+      operationId: unsuspendAdminUser
+      summary: Lift suspension from a member account
+      security: [{ adminCookieAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 300 }
+      responses:
+        "200":
+          description: Member unsuspended.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminUserRow" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /healthz:
     get:
       tags: [Ops]
@@ -1813,6 +2012,108 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         role: { type: string, enum: [admin, support, dispute_reviewer] }
+    AdminAccountSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string, enum: [admin, support, dispute_reviewer] }
+        is_active: { type: boolean }
+    AdminAccount:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        phone_masked: { type: string }
+        role: { type: string, enum: [admin, support, dispute_reviewer] }
+        is_active: { type: boolean }
+        is_self: { type: boolean }
+        created_at: { type: string, format: date-time }
+    AdminUserCity:
+      type: object
+      properties:
+        id: { type: integer }
+        name_fa: { type: string }
+    AdminUserRow:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        phone_masked: { type: string }
+        city:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AdminUserCity"
+        status:
+          type: string
+          enum: [pending_profile, active, suspended, deactivated]
+        joined_at: { type: string, format: date-time }
+        loans_count: { type: integer }
+        admin_account:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AdminAccountSummary"
+    AdminUserLoan:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/LoanStatus" }
+        book_title: { type: string }
+        created_at: { type: string, format: date-time }
+    AdminUserDispute:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string }
+        type: { type: string }
+        created_at: { type: string, format: date-time }
+    AdminUserDetail:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        phone_masked: { type: string }
+        phone: { type: string }
+        city:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AdminUserCity"
+        status:
+          type: string
+          enum: [pending_profile, active, suspended, deactivated]
+        suspended_reason: { type: string, nullable: true }
+        bio: { type: string, nullable: true }
+        joined_at: { type: string, format: date-time }
+        loans_count: { type: integer }
+        admin_account:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/AdminAccountSummary"
+        stats: { $ref: "#/components/schemas/UserStats" }
+        loans:
+          type: array
+          items: { $ref: "#/components/schemas/AdminUserLoan" }
+        disputes:
+          type: array
+          items: { $ref: "#/components/schemas/AdminUserDispute" }
+    PaginatedAdmins:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/AdminAccount" }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    PaginatedAdminUsers:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/AdminUserRow" }
+        meta: { $ref: "#/components/schemas/PageMeta" }
     PaginatedBooks:
       type: object
       properties:

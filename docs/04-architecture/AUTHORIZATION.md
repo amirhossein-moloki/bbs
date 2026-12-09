@@ -20,6 +20,7 @@ with an admin token.
 | Search/view users, books, loans | ✅ | ✅ | ✅ |
 | View phone (masked) | ✅ | ✅ (case context) | ✅ (full) |
 | Suspend/unsuspend users | ❌ | ❌ | ✅ |
+| Manage admins (create/promote/update/toggle) | ❌ | ❌ | ✅ |
 | Hide/unhide/remove books | ❌ (report to admin) | ❌ | ✅ |
 | Force-cancel loans | ❌ | ❌ | ✅ |
 | View disputes | ✅ read | ✅ | ✅ |
@@ -88,6 +89,8 @@ Denied access returns 403 `AUTHZ_001` and (for admins) is logged as a denied att
 | `POST /messages/:id/report` | user | participant |
 | `GET /notifications`, mark read | user | self |
 | `GET /admin/*` | admin token | matrix above |
+| `GET/POST /admin/admins`, `PATCH /admin/admins/:id` | admin | admin only |
+| `POST /admin/users/:id/suspend`, `/unsuspend` | admin | admin only |
 | `POST /admin/settings` | admin | admin only |
 | `GET /admin/ledgers/*` | admin | admin only |
 | `GET /healthz`, `/readyz` | public | no PII |

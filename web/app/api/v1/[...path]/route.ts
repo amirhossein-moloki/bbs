@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AppError, errorPayload } from "@/lib/errors";
+import type { DbAdmin } from "@/server/mock/db";
 import {
   ACCESS_COOKIE,
   ACCESS_TTL_SECONDS,
@@ -12,7 +13,7 @@ import {
   refreshAdminSession,
   refreshUserSession,
   requestOtp,
-  requireAdminSession,
+  resolveAdminSession,
   requireUserSession,
   resolveUserSession,
   verifyOtp,
@@ -198,6 +199,26 @@ function num(value: unknown): number | undefined {
   return undefined;
 }
 
+async function resolveAdminFromApi(req: NextRequest, adminAt: string | undefined): Promise<DbAdmin> {
+  if (adminAt) {
+    const mockAdmin = resolveAdminSession(adminAt);
+    if (mockAdmin) return mockAdmin;
+    const base = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8080";
+    const res = await fetch(`${base}/api/v1/admin/me`, {
+      headers: {
+        Accept: "application/json",
+        Cookie: req.headers.get("cookie") ?? "",
+      },
+      cache: "no-store",
+    }).catch(() => null);
+    if (res?.ok) {
+      const me = (await res.json()) as { id: string; name: string; role: DbAdmin["role"] };
+      return { id: me.id, name: me.name, phone: "", role: me.role };
+    }
+  }
+  throw new AppError("AUTH_007");
+}
+
 function queryOf(req: NextRequest): Record<string, string> {
   return Object.fromEntries(req.nextUrl.searchParams.entries());
 }
@@ -310,7 +331,7 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
         return res;
       }
       if (path[2] === "me" && method === "GET") {
-        const admin = requireAdminSession(adminAt);
+        const admin = await resolveAdminFromApi(req, adminAt);
         return respond(getAdminMe(admin), requestId);
       }
     }
@@ -568,7 +589,7 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
 
     // ---------- admin ----------
     if (path[0] === "admin") {
-      const admin = requireAdminSession(adminAt);
+      const admin = await resolveAdminFromApi(req, adminAt);
       if (path[1] === "dashboard" && method === "GET") {
         return respond(getDashboard(admin), requestId);
       }

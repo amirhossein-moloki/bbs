@@ -6,6 +6,8 @@ use uuid::Uuid;
 
 use crate::entities::{admin_sessions, admin_users};
 use crate::errors::{AppError, AppResult};
+use crate::repositories::audit;
+use crate::services::auth::ClientMeta;
 use crate::state::AppState;
 use crate::utils::cookies;
 
@@ -16,6 +18,7 @@ pub enum AdminCapability {
     DecideDisputes,
     ModerateContent,
     ManageUsers,
+    ManageAdmins,
     ManageBooks,
     ForceCancelLoans,
     RecordPayout,
@@ -54,6 +57,35 @@ impl AdminUser {
         } else {
             Err(AppError::Forbidden)
         }
+    }
+
+    /// Enforce capability and record denied admin access in `admin_audit_log`.
+    pub async fn require_audited(
+        &self,
+        state: &AppState,
+        capability: AdminCapability,
+        meta: &ClientMeta,
+        action: &str,
+    ) -> AppResult<()> {
+        if let Err(err) = self.require(capability) {
+            let _ = audit::write(
+                &state.db,
+                audit::AuditEntry {
+                    actor_id: Some(self.admin.id),
+                    action: "admin_denied".to_string(),
+                    target_type: Some("admin_endpoint".to_string()),
+                    target_id: Some(action.to_string()),
+                    before_json: None,
+                    after_json: None,
+                    reason: None,
+                    ip_hash: meta.ip_hash.clone(),
+                    user_agent: meta.user_agent.clone(),
+                },
+            )
+            .await;
+            return Err(err);
+        }
+        Ok(())
     }
 }
 

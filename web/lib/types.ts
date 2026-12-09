@@ -442,6 +442,23 @@ export interface AdminDashboard {
   platform_balance_irr: number | null;
 }
 
+export interface AdminAccountSummary {
+  id: string;
+  name?: string;
+  role: AdminRole;
+  is_active: boolean;
+}
+
+export interface AdminAccount {
+  id: string;
+  name: string;
+  phone_masked: string;
+  role: AdminRole;
+  is_active: boolean;
+  is_self: boolean;
+  created_at: string;
+}
+
 export interface AdminUserRow {
   id: string;
   display_name: string;
@@ -450,11 +467,13 @@ export interface AdminUserRow {
   status: UserStatus;
   joined_at: string;
   loans_count: number;
+  admin_account?: AdminAccountSummary | null;
 }
 
 export interface AdminUserDetail extends AdminUserRow {
   phone: string;
   bio: string | null;
+  suspended_reason?: string | null;
   stats: UserStats;
   loans: { id: string; status: LoanStatus; book_title: string; created_at: string }[];
   disputes: { id: string; status: DisputeStatus; type: DisputeType; created_at: string }[];

@@ -11,7 +11,7 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 | M1 Foundation | done (mock providers) | T-001…T-009, T-052, T-053 implemented in Rust; M1 frontend on real API; T-035 adapter awaiting sandbox creds |
 | M2 Catalog & Requests | done (mock providers) | T-013/014, T-017/018, T-020/021, T-023 implemented in Rust; M2 frontend on real API; loans/payments pages still mock until M3 |
 | M3 Money & Custody | backend done (mock providers); frontend on real API | Loans/payments/codes/refunds/jobs/renewal/phone-share API in Rust; loan/payment screens read the real API through `web/lib/server/data.ts` (mock payment/SMS providers) |
-| M4 Trust, Admin, Launch | in progress | Ratings backend + UI switch done (T-039); all 14 admin pages on mock; disputes, admin business APIs, hardening, E2E, deploy remain |
+| M4 Trust, Admin, Launch | in progress | Ratings backend + UI switch done (T-039); admin auth, `/admin/users*`, `/admin/admins*`, and `bss-admin` CLI on real API; remaining admin pages/disputes still on mock |
 
 ## Task Status
 
@@ -28,6 +28,36 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 | Backend/API/ops tasks | T-024…T-026, T-028…T-031, T-033/034, T-040, T-054…T-056 remain todo |
 
 ## Session Log
+
+### 2026-12-09 — Admin CLI (`bss-admin`) + admin/user management API & UI
+- Added `bss-admin` CLI (`api/src/bin/bss_admin.rs`, wrapper `scripts/bss-admin`) with global
+  flags (`--env-file`, `--json`, `--help`, `--version`), subcommands (`create`/`add` with
+  TTY prompts and `--upsert`, `promote`, `list`/`ls`, `update`/`set-role`,
+  `disable`/`deactivate`, `enable`/`activate`), automatic `.env.dev` loading via shared
+  `utils::env::load_env`, masked phone output, audit logging, session revocation, and
+  last-admin protection. Updated `bootstrap_admin.rs` to use `load_env` and delegate to
+  `services::admin_users`.
+- Implemented backend endpoints in `api/src/handlers/admin_users.rs` and
+  `api/src/services/admin_users.rs`: `GET|POST /api/v1/admin/admins`,
+  `PATCH /api/v1/admin/admins/:id`, `GET /api/v1/admin/users`,
+  `GET /api/v1/admin/users/:id`, `POST /api/v1/admin/users/:id/suspend`, and
+  `POST /api/v1/admin/users/:id/unsuspend` with audited 403 denials (`admin_denied`),
+  strict JSON rejection, masked phones in audit logs, self-lockout and last-active-admin
+  guards, and `bss_aa` cookie `Path=/` fix (`api/src/utils/cookies.rs`) so Next.js SSR
+  `/admin/*` pages receive the admin session cookie.
+- Switched Next.js admin auth (`/api/v1/admin/auth/*`, `/api/v1/admin/me`), `/admin/users`,
+  and `/admin/users/[id]` to the real Rust API (`web/next.config.ts`,
+  `web/lib/server/auth.ts`, `web/lib/server/data.ts`), added fallback `api/v1/admin/me`
+  verification in `web/app/api/v1/[...path]/route.ts` for remaining mock admin screens,
+  and added `/admin/admins` (`AdminCreateDialog`, `AdminAccountActions`) plus
+  `AdminPromoteUserAction` on `/admin/users/[id]` (admin-only).
+- Synchronized `docs/06-api/openapi.yaml`, `docs/06-api/API_SPECIFICATION.md`,
+  `docs/04-architecture/AUTHORIZATION.md`, `docs/07-design/PAGES.md`, and `README.md`.
+- Verification: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
+  `cargo test` (11 lib unit + 4 `bss_admin` unit + 8 `admin_management` + 9 `auth_flow` +
+  4 `lending_flow` + 1 `reference_seed` = 37 passing), CLI smoke suite against `bss_test`,
+  `redocly lint` (0 errors, 5 pre-existing expected warnings), and `npm run lint &&
+  npm run typecheck && npm run test && npm run build` (6 test files, 48 passing).
 
 ### 2026-12-09 — OpenAPI spec + Swagger UI served by the API
 - Added the canonical OpenAPI 3.0.3 contract at `docs/06-api/openapi.yaml` (57 paths,

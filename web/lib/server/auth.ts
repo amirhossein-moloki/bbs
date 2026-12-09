@@ -4,11 +4,10 @@ import type { DbAdmin, DbUser } from "@/server/mock/db";
 import {
   ACCESS_COOKIE,
   ADMIN_ACCESS_COOKIE,
-  resolveAdminSession,
 } from "@/server/mock/auth";
 import { can, type AdminCapability } from "@/server/mock/admin";
 import { apiServer } from "@/lib/server/api";
-import type { UserMe } from "@/lib/types";
+import type { AdminRole, UserMe } from "@/lib/types";
 
 function toViewer(me: UserMe): DbUser {
   return {
@@ -52,7 +51,13 @@ export async function requireViewer(next = "/dashboard"): Promise<DbUser> {
 
 export async function getAdmin(): Promise<DbAdmin | null> {
   const jar = await cookies();
-  return resolveAdminSession(jar.get(ADMIN_ACCESS_COOKIE)?.value);
+  if (!jar.get(ADMIN_ACCESS_COOKIE)) return null;
+  try {
+    const me = await apiServer<{ id: string; name: string; role: AdminRole }>("/admin/me");
+    return { id: me.id, name: me.name, phone: "", role: me.role };
+  } catch {
+    return null;
+  }
 }
 
 export async function requireAdmin(capability?: AdminCapability): Promise<DbAdmin> {

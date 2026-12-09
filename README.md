@@ -82,13 +82,31 @@ Start here, in this order:
 9. [docs/09-development/IMPLEMENTATION_PLAN.md](docs/09-development/IMPLEMENTATION_PLAN.md)
 10. [docs/09-development/TASKS.md](docs/09-development/TASKS.md)
 
-## Local Development (planned)
+## Local Development
+
+`.env.dev` is a ready-to-run local preset (mock payment/SMS/storage, SKIP_OTP,
+dev-only secrets). `cargo run` loads it automatically; override with
+`ENV_FILE=<path> cargo run` or use `.env` as a fallback.
 
 ```bash
-cp .env.example .env          # fill local values
 docker compose up -d db minio # infrastructure only
-cd api && cargo run           # backend on :8080
+cd api && cargo run           # backend on :8080, loads ../.env.dev
 cd web && npm run dev         # frontend on :3000
+```
+
+Demo login: any valid Iranian mobile + code `000000` (SKIP_OTP, local/test only).
+Swagger UI: http://localhost:3000/api/v1/docs
+
+### Admin CLI (`bss-admin`)
+
+```bash
+./scripts/bss-admin create --phone 09123456789 --name "مدیر سیستم" --role admin
+./scripts/bss-admin create                 # interactive prompt (TTY)
+./scripts/bss-admin promote --phone 09121234567 --role support
+./scripts/bss-admin list --active
+./scripts/bss-admin update --phone 09121234567 --role dispute_reviewer
+./scripts/bss-admin disable --phone 09121234567 --reason "پایان همکاری"
+./scripts/bss-admin enable --phone 09121234567
 ```
 
 Exact commands are finalized in [docs/11-deployment/ENVIRONMENT.md](docs/11-deployment/ENVIRONMENT.md).

@@ -88,6 +88,7 @@ are sandbox-only routes, not product pages.
 | `/admin` | Dashboard | all admin roles |
 | `/admin/users` | Users | all |
 | `/admin/users/[id]` | User detail | all |
+| `/admin/admins` | Admin accounts | admin |
 | `/admin/books` | Books | all |
 | `/admin/loans` | Loans | all |
 | `/admin/loans/[id]` | Loan detail | all |
@@ -373,11 +374,16 @@ default; reveal audited.
 ### `/admin/users`, `/admin/users/[id]`
 - Search by phone/name/ID; status filter (API supports `q`/`status`; role/city/date-range
   filters are not defined). Table columns: user, phone (masked), city, joined (Jalali),
-  loans, status.
-- Detail: profile, trust stats, loans, disputes, actions by role (suspend/unsuspend
-  admin-only with reason; support/reviewer read-only). Rating moderation discovery is
-  blocked on G-03.
+  loans, status (plus admin role badge when the member also has an admin account).
+- Detail: profile, trust stats, loans, disputes, actions by role (suspend/unsuspend and
+  promote/manage admin access are admin-only; support/reviewer read-only). Rating moderation
+  discovery is blocked on G-03.
 - States: loading skeleton rows; empty; error; 403 → denied view with explanation.
+
+### `/admin/admins`
+- Admin-only page to search/filter admin accounts by name/phone/UUID, role, and active state,
+  promote an existing member or add an admin by phone via modal, edit name/role, and
+  activate/deactivate accounts (self-lockout and last-admin removal are prevented).
 
 ### `/admin/books`
 - Search/filter by title, owner, status; actions: hide/unhide (admin only; no delete),
