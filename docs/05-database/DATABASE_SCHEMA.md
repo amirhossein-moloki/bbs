@@ -207,7 +207,10 @@ CREATE INDEX book_images_book_idx ON book_images(book_id, sort_order);
 ```
 
 In-system catalog (ADR-033): `authors`, `translators`, `publishers`, and `works` grow
-organically from what members list. On book create/update the server upserts reference
+organically from what members list. A real starter set (2,564 authors, 824 translators,
+105 publishers, sourced as documented in `api/data/references/SOURCE.md`) is loaded with
+`cargo run --bin seed_references`; the seeder is idempotent and never overwrites
+member-contributed names. On book create/update the server upserts reference
 rows (`ON CONFLICT (name_norm)`) and inserts/refreshes a `works` row — all inside the
 same transaction as the book write. The denormalized `title/author/translator/publisher`
 columns on `books` stay as display/search snapshots; the `*_id` columns are the

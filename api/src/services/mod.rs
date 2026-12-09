@@ -10,6 +10,7 @@ pub mod otp;
 pub mod payments;
 pub mod profile;
 pub mod ratings;
+pub mod reference_seed;
 pub mod refunds;
 pub mod reminders;
 pub mod requests;

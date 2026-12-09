@@ -29,6 +29,23 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 
 ## Session Log
 
+### 2026-12-09 — Real Persian reference lists for authors, translators, publishers
+- User request: seed Persian author/publisher/translator lists using only real data.
+- Data: 2,564 authors and 824 translators from Wikidata (Iranian citizenship, Persian
+  labels, writer/poet/translator occupations); 105 publishers from the Persian Wikipedia
+  categories «شرکت‌های انتشاراتی کتاب ایران» and «شرکت‌های انتشاراتی ایران». No
+  hand-written names; queries, sources, licenses, and counts are in
+  `api/data/references/SOURCE.md`.
+- `services/reference_seed.rs` parses, normalizes (`utils::text`), deduplicates, and
+  inserts with `ON CONFLICT (name_norm) DO NOTHING`; existing member-contributed
+  spellings are never overwritten. `bin/seed_references.rs` embeds the three lists.
+- Applied to the dev DB: first run inserted 2564/824/105; second run inserted 0/0/0.
+  Totals: authors 2566 (2 pre-existing from books), translators 824, publishers 105.
+- Tests: 3 unit (parse/dedupe, invalid input, embedded-list counts) + 1 integration
+  (double seed is idempotent); full `cargo test` passes (10 unit + 14 integration).
+- No API/UI change: the existing `/references/authors|translators|publishers`
+  suggestion endpoints serve the new rows.
+
 ### 2026-12-09 — Editorial frontend redesign + real-browser QA (ADR-035)
 - User request: install relevant design skills and redesign the entire implemented BSS
   frontend into a distinctive, production-quality product surface without changing
