@@ -271,3 +271,96 @@ handoff. Rejected: extra dependency weight, RTL gaps, or no code-level enforceme
 **Consequences:** Every screen starts from the same primitives; review can reject
 hardcoded values. Frontend work must keep `/design` and the docs in sync. Design tokens
 are the contract; changing them is a documented change, not a per-screen tweak.
+
+## ADR-032 — Bibliography fields on books (translator, publisher)
+**Status:** Accepted
+**Date:** 2026-12-08
+**Context:** Books in a Persian lending marketplace are frequently translations; owners
+want to record مترجم (translator) and ناشر (publisher) so listings are identifiable and
+searchable. This changes the schema and the API contract, so it needs an ADR.
+**Decision:**
+- `books` gains two optional display columns `translator VARCHAR(120)` and
+  `publisher VARCHAR(120)` plus normalized search columns `translator_norm` /
+  `publisher_norm TEXT NOT NULL DEFAULT ''` with `gin_trgm_ops` indexes, matching the
+  existing title/author normalize-on-write pattern (migration 000009, forward-only).
+- Both fields are optional on create and PATCH. On PATCH the double-Option convention
+  distinguishes missing (keep) from `null` (clear); implemented via a small
+  `double_option` serde deserializer because plain serde collapses JSON `null` to
+  `None`. The same fix applies to the existing `description` and
+  `estimated_value_irr` clear-on-null behavior, which previously did not work.
+- Detail responses include both fields; book cards do not. Free-text search `q` now
+  matches normalized translator/publisher as well.
+- Validation: trimmed length ≤ 120 characters, otherwise BOOK_001/VALIDATION_001.
+**Alternatives:** separate `book_editions` table (rejected: over-modeled for MVP);
+free-form text in description only (rejected: not searchable or structured).
+**Consequences:** Card payloads stay small; search covers four text fields; PATCH
+semantics for clearable optional fields are now explicit and tested.
+
+## ADR-033 — In-system book catalog with optional ISBN
+**Status:** Accepted
+**Date:** 2026-12-09
+**Context:** Members can list any book title, but the product wants selectable
+نویسنده/مترجم/ناشر and an optional book-title list so listings stay identifiable —
+without blocking books that exist nowhere. A global book code (ISBN) was requested.
+**Decision:**
+- Organic in-system catalog: new tables `authors`, `translators`, `publishers`
+  (`name` + unique `name_norm` + `created_by`) and `works` (`title`/`title_norm`,
+  FKs to the three reference tables, optional unique `isbn VARCHAR(13)`, unique
+  `(title_norm, author_id)`), migration 000010, forward-only.
+- `books` gains `author_id NOT NULL`, `translator_id`, `publisher_id`, and
+  `isbn VARCHAR(13)` alongside the existing denormalized display/search columns,
+  which remain the snapshot of what the owner typed. Reference rows are upserted
+  (`ON CONFLICT (name_norm)`) and the `works` row inserted/refreshed in the same
+  transaction as the book write; concurrent first mentions are safe.
+- API stays string-based. New authenticated suggestion endpoints
+  `GET /references/authors|translators|publishers|works?q=` (max 8, q ≤ 100).
+  `POST/PATCH /books` accept optional `isbn`; Persian/Arabic digits are normalized,
+  hyphens stripped, ISBN-10 converted to ISBN-13, checksum verified (else
+  VALIDATION_001, `details.field="isbn"`); PATCH clear-on-null per ADR-032
+  semantics. `q` search now also matches ISBN.
+- Selection in the UI is always optional; free text is accepted so unknown books
+  can still be listed (SuggestInput pattern documented in COMPONENTS.md §3).
+**Alternatives:** closed seeded catalog (rejected: blocks unknown books); external
+ISBN database integration (rejected: MVP scope, offline sandbox); free text only
+(rejected: no dedupe or structured suggestions).
+**Consequences:** Catalog quality grows with usage; duplicate author spellings still
+possible via different `name_norm` (acceptable for MVP); `works` rows are best-effort
+metadata, never a lending invariant; books.isbn unique-ness is not enforced across
+copies (multiple owners may list the same edition).
+
+## ADR-034 — Brand palette v2: emerald on neutral, dark tokens documented
+**Status:** Accepted
+**Date:** 2026-12-09
+**Context:** The approved brand palette changed from the v1 warm system (paper
+`#F6F1E7`, olive `#4F6146`, amber accent `#C98A2E`, ink `#23211C`) to an emerald-on-
+neutral system: Light (background `#F7F8F7`, surface `#FFFFFF`, surface-raised
+`#ECEFEC`, text `#171C19`/`#343D37`, accent `#176B55`, border `#DDE3DE`) and a
+matching Dark set (background `#101512`, surface `#19221D`, raised `#26332B`, text
+`#F5F7F5`/`#B8C2BB`, accent `#28634F`, border `#354239`). Rules: no mint `#58C5A0`,
+no yellow/gold/orange/copper/blue/cyan brand accents; emerald is selective (~10%,
+60-30-10). This supersedes only the color **values** of ADR-022's design system —
+its light-only-MVP and token-architecture decisions stand.
+**Decision:**
+- Semantic-token architecture unchanged; only primitive values change in
+  `web/app/globals.css`. Primitives `--amber*` are removed; `--olive*` renamed to
+  `--emerald*`; the semantic `accent` family now maps to the emerald family (single
+  brand hue). Semantic status colors (success/warning/danger/info/focus) keep their
+  hues and are explicitly not brand accents.
+- Chosen support values (documented in COLOR_PALETTE.md §4 deviation log, contrast-
+  verified): `--ink-subtle #616E65` (≥4.5:1 on all surfaces), `--border-strong
+  #829287` (≥3:1 non-text), `--emerald-hover #12563F` (white text 8.65:1),
+  `--disabled-text #8A968D` (exempt).
+- Dark theme stays unimplemented (ADR-022). The approved dark values are documented
+  in COLOR_PALETTE.md §7 as the target for a future `[data-theme="dark"]` remap;
+  activating them requires a new ADR. Known caveat: dark-accent `#28634F` on dark
+  background is 2.63:1, below the 3:1 non-text minimum — dark green UI must pair
+  with white text or a border.
+- Mock-only placeholder book-cover SVGs keep their mixed illustration colors
+  (including an amber band); they are demo content, not UI tokens.
+**Alternatives:** implementing dark mode now (rejected: scope change, ADR-022
+governs); keeping amber as a rating-star color (rejected: violates the no-gold
+brand rule); re-deriving semantic colors from emerald (rejected: semantic and brand
+colors must stay separate).
+**Consequences:** Single-hue, calm, premium identity; all AA text pairs verified
+(table in COLOR_PALETTE.md §4); `/design` showcase and all screens pick up the new
+values automatically via tokens; a future dark theme is a pure semantic remap.

@@ -29,7 +29,7 @@ Implementation status:
 | Aspect | Spec |
 |---|---|
 | Purpose | Trigger an action (submit, confirm, navigate-as-action). Navigation uses links. |
-| Variants | `primary` (olive fill, `on-primary` text), `secondary` (surface + border, ink text), `ghost` (transparent, ink-muted → ink on hover), `danger` (danger fill for destructive confirm) |
+| Variants | `primary` (emerald fill, `on-primary` text), `secondary` (surface + border, ink text), `ghost` (transparent, ink-muted → ink on hover), `danger` (danger fill for destructive confirm) |
 | Sizes | `sm` h-9 px-3 `.type-label`; `md` h-11 px-4 `.type-label`; `lg` h-13 px-6 `.type-body` weight 500 |
 | States | Hover darkens fill (primary → `primary-hover`, danger → `danger-strong`, secondary/ghost → surface-muted); focus ring; disabled `bg-disabled text-disabled-text`; loading keeps label + adds spinner |
 | Interaction | One click = one action; loading sets `aria-busy` and blocks re-click; no press animation |
@@ -73,6 +73,17 @@ Native `<select>` with chevron at inline end; placeholder as disabled first opti
 Used for city, category, condition, duration, dispute type, cancel reason. When a list
 exceeds ~20 items and type-ahead is needed (city), a searchable combobox may replace it via
 ADR-level design note; until then native select is normative.
+
+### SuggestInput — ✅
+| Aspect | Spec |
+|---|---|
+| Purpose | Free-text input that also offers suggestions from the in-system catalog (`/references/*`); selection is always optional |
+| Anatomy | Label (above) → text input (same anatomy as Input) → suggestion listbox (surface, radius 8, border, shadow; items h-11, selected/hover `surface-muted`) |
+| States | Default; loading (subtle spinner or nothing — list appears when results arrive); open; closed; invalid same as Input |
+| Interaction | Suggestions fetch on typing (debounced ≥300 ms, query `q`, max 8); click or Enter selects → fills the input (works may prefill several fields); arrows navigate, Escape closes, blur closes; typing anything not in the list is always accepted — the component never blocks free text |
+| A11y | `role="combobox"` + `aria-expanded` + `aria-controls` on the input; listbox `role="listbox"`, items `role="option"` + `aria-selected`; arrow-key announcements via focus; error/hint wiring identical to Input |
+| Usage | Book form: title (works, prefills title/author/translator/publisher/ISBN), author, translator, publisher. When the list is empty or the user ignores it, the plain text is submitted |
+| Note | The list is a helper, not a constraint: it is never a validation source and never blocks submission |
 
 ### Checkbox — ✅
 20 px box, `accent-primary`, label at 8 px gap, full row is the hit area (≥44 px).
@@ -121,7 +132,7 @@ dismissible only for non-critical advisories.
 
 ### Avatar — ✅
 Sizes 32/40/56, round. Image via `next/image`; initials fallback on a deterministic
-olive-soft tone. `role="img"` + `aria-label` = display name. Optional presence dot is not
+emerald-soft tone. `role="img"` + `aria-label` = display name. Optional presence dot is not
 used in MVP.
 
 ## 5. Overlays

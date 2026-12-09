@@ -203,9 +203,10 @@ handover/return codes, refunds, renewal, per-loan phone sharing, and background 
 `docs/09-development/PROGRESS.md`). The Next.js app reads M1/M2 features from the real API
 through the server adapter (`web/lib/server/data.ts`); loans/payments/disputes and admin
 pages still run on the in-memory mock (`web/server/mock/`) until the M3 frontend switch and
-M4. Mock OTP and handover/return codes are `123456`; `/test/last-code` exists only when
-`APP_ENV` is `local`/`test`. Zibal and Melipayamak adapters exist but real sandbox
-credentials are not configured yet; ratings, disputes, admin business APIs, and hardening
+M4. `/test/last-code` exists only when `APP_ENV` is `local`/`test`. The M4 ratings API
+(`POST /loans/:id/ratings`, T-039) is implemented and the loan-detail rating UI reads
+`can_rate` from the real API. Zibal and Melipayamak adapters exist but real sandbox
+credentials are not configured yet; disputes, admin business APIs, and hardening
 remain to be built. Never describe mock payment/SMS/chat as production integrations.
 
 ## 10. Review Checklist Before Finishing a Session

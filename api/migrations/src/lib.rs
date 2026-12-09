@@ -8,6 +8,8 @@ mod m20261208_000005_ledgers;
 mod m20261208_000006_trust;
 mod m20261208_000007_communication;
 mod m20261208_000008_settings;
+mod m20261208_000009_book_bibliography;
+mod m20261208_000010_book_references;
 
 pub struct Migrator;
 
@@ -23,6 +25,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20261208_000006_trust::Migration),
             Box::new(m20261208_000007_communication::Migration),
             Box::new(m20261208_000008_settings::Migration),
+            Box::new(m20261208_000009_book_bibliography::Migration),
+            Box::new(m20261208_000010_book_references::Migration),
         ]
     }
 }

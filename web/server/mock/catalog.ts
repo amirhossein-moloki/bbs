@@ -5,10 +5,12 @@ import type {
   BookDetail,
   BookStatus,
   City,
+  NameSuggestion,
   PublicProfile,
   Rating,
   UserMe,
   UserPublic,
+  WorkSuggestion,
 } from "@/lib/types";
 import { newId, type DbBook, type DbUser } from "./db";
 import {
@@ -30,6 +32,81 @@ import {
 } from "./shared";
 
 const CONDITIONS: BookCondition[] = ["new", "good", "fair", "damaged"];
+
+const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+function normalizeIsbn(raw: string): string | null {
+  let digits = raw.trim();
+  digits = digits.replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d)));
+  digits = digits.replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d)));
+  digits = digits.replace(/[\s-]/g, "");
+  if (!/^\d{10}(\d{3})?$/.test(digits)) return null;
+  if (digits.length === 13) {
+    let sum = 0;
+    for (let i = 0; i < 12; i++) sum += Number(digits[i]) * (i % 2 === 0 ? 1 : 3);
+    if ((10 - (sum % 10)) % 10 !== Number(digits[12])) return null;
+    return digits;
+  }
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += Number(digits[i]) * (10 - i);
+  const check = digits[9] === "X" ? 10 : Number(digits[9]);
+  if ((11 - (sum + check * 1) % 11) % 11 !== 0) return null;
+  const core = `978${digits.slice(0, 9)}`;
+  let sum13 = 0;
+  for (let i = 0; i < 12; i++) sum13 += Number(core[i]) * (i % 2 === 0 ? 1 : 3);
+  return `${core}${(10 - (sum13 % 10)) % 10}`;
+}
+
+export function suggestNames(kind: "authors" | "translators" | "publishers", q: string): NameSuggestion[] {
+  const query = q.trim().toLowerCase();
+  if (!query) return [];
+  const store = db();
+  const values =
+    kind === "authors"
+      ? store.books.map((b) => b.author)
+      : kind === "translators"
+        ? store.books.map((b) => b.translator)
+        : store.books.map((b) => b.publisher);
+  const seen = new Set<string>();
+  const out: NameSuggestion[] = [];
+  for (const value of values) {
+    if (!value || !value.toLowerCase().includes(query) || seen.has(value)) continue;
+    seen.add(value);
+    out.push({ id: value, name: value });
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+export function suggestWorks(q: string): WorkSuggestion[] {
+  const query = q.trim().toLowerCase();
+  if (!query) return [];
+  const store = db();
+  const byKey = new Map<string, WorkSuggestion>();
+  for (const b of store.books) {
+    const key = `${b.title}|${b.author}`.toLowerCase();
+    if (
+      !b.title.toLowerCase().includes(query) &&
+      !b.author.toLowerCase().includes(query) &&
+      !(b.isbn ?? "").includes(query)
+    ) {
+      continue;
+    }
+    if (!byKey.has(key)) {
+      byKey.set(key, {
+        id: key,
+        title: b.title,
+        author: b.author,
+        translator: b.translator,
+        publisher: b.publisher,
+        isbn: b.isbn,
+      });
+    }
+    if (byKey.size >= 8) break;
+  }
+  return [...byKey.values()];
+}
 
 export function listCities(): City[] {
   return db().cities.map((c) => ({ id: c.id, name_fa: c.name_fa }));
@@ -214,6 +291,9 @@ export function getBookDetail(bookId: string, viewerId: string | null): BookDeta
 export interface BookInput {
   title?: string;
   author?: string;
+  translator?: string | null;
+  publisher?: string | null;
+  isbn?: string | null;
   description?: string | null;
   city_id?: number;
   category_id?: number | null;
@@ -236,6 +316,17 @@ function validateBookInput(store: ReturnType<typeof db>, input: BookInput, creat
   }
   if (input.description !== undefined && input.description !== null && input.description.length > 1000) {
     throw new AppError("BOOK_001", { field: "description" });
+  }
+  if (input.translator !== undefined && input.translator !== null && input.translator.trim().length > 120) {
+    throw new AppError("BOOK_001", { field: "translator" });
+  }
+  if (input.publisher !== undefined && input.publisher !== null && input.publisher.trim().length > 120) {
+    throw new AppError("BOOK_001", { field: "publisher" });
+  }
+  if (input.isbn !== undefined && input.isbn !== null && input.isbn.trim() !== "") {
+    if (!normalizeIsbn(input.isbn)) {
+      throw new AppError("VALIDATION_001", { field: "isbn" });
+    }
   }
   if (creating || input.city_id !== undefined) {
     if (!input.city_id || !store.cities.some((c) => c.id === input.city_id)) {
@@ -290,6 +381,9 @@ export function createBook(user: DbUser, input: BookInput): BookDetail {
     owner_id: user.id,
     title: (input.title ?? "").trim(),
     author: (input.author ?? "").trim(),
+    translator: input.translator?.trim() || null,
+    publisher: input.publisher?.trim() || null,
+    isbn: input.isbn ? normalizeIsbn(input.isbn) : null,
     description: input.description?.trim() || null,
     category_id: input.category_id ?? null,
     city_id: input.city_id ?? user.city_id,
@@ -318,6 +412,9 @@ export function updateBook(user: DbUser, bookId: string, input: BookInput): Book
   validateBookInput(store, input, false);
   if (input.title !== undefined) book.title = input.title.trim();
   if (input.author !== undefined) book.author = input.author.trim();
+  if (input.translator !== undefined) book.translator = input.translator?.trim() || null;
+  if (input.publisher !== undefined) book.publisher = input.publisher?.trim() || null;
+  if (input.isbn !== undefined) book.isbn = input.isbn ? normalizeIsbn(input.isbn) : null;
   if (input.description !== undefined) book.description = input.description?.trim() || null;
   if (input.city_id !== undefined) book.city_id = input.city_id;
   if (input.category_id !== undefined) book.category_id = input.category_id;

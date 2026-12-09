@@ -63,6 +63,9 @@ interface ApiBookDetail {
   owner_id: string;
   title: string;
   author: string;
+  translator: string | null;
+  publisher: string | null;
+  isbn: string | null;
   category: { id: number; name_fa: string; slug: string } | null;
   city: ApiCity | null;
   condition: BookCardItem["condition"];
@@ -345,6 +348,9 @@ function toBookDetail(book: ApiBookDetail): BookDetail {
       },
     }),
     description: book.description,
+    translator: book.translator,
+    publisher: book.publisher,
+    isbn: book.isbn,
     images: book.images,
     category: book.category
       ? { id: book.category.id, name_fa: book.category.name_fa }
@@ -414,7 +420,7 @@ function toLoanCounterparty(item: ApiLoanCounterparty): CounterpartySummary {
   };
 }
 
-const M4_ACTIONS = new Set(["rate", "dispute"]);
+const M4_ACTIONS = new Set(["dispute"]);
 
 function toPaymentStatus(raw: string): PaymentStatus {
   return raw === "paid" || raw === "pending" ? raw : "failed";
@@ -630,12 +636,12 @@ export async function getLoanDetail(id: string): Promise<LoanDetail> {
       actor: event.actor,
       created_at: event.created_at,
     })),
-    // Ratings and disputes APIs ship in M4; keep their entry points hidden until then.
+    // Disputes API ships later in M4; keep that entry point hidden until then.
     actions: loan.actions.filter(
       (action): action is LoanActionKey => !M4_ACTIONS.has(action),
     ),
     my_rating_submitted: loan.my_rating_submitted,
-    can_rate: false,
+    can_rate: loan.can_rate,
     dispute: null,
     can_create_dispute: false,
     next_action: loan.next_action || null,

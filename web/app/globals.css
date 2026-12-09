@@ -12,24 +12,23 @@
  * Token architecture: primitives live on :root as plain CSS variables.
  * Semantic tokens are exposed to Tailwind through @theme inline, which
  * generates utilities such as bg-surface, text-ink, border-border, ...
- * Light theme only in MVP (ADR-022); a future dark theme maps the same
- * semantic layer to different primitives.
+ * Light theme only in MVP (ADR-022). Palette values are the approved
+ * emerald system of ADR-034; the dark-theme token values are documented
+ * in docs/07-design/COLOR_PALETTE.md and intentionally not applied yet.
  */
 :root {
-  --paper: #f6f1e7;
-  --paper-deep: #efe8d8;
+  /* primitives — Light theme (ADR-034) */
+  --paper: #f7f8f7;
+  --paper-deep: #ecefec;
   --surface-white: #ffffff;
-  --ink: #23211c;
-  --ink-muted: #6b6558;
-  --ink-subtle: #9c9587;
-  --border: #e2dac8;
-  --border-strong: #cfc4ab;
-  --olive: #4f6146;
-  --olive-hover: #3f4e38;
-  --olive-soft: #e7ebdf;
-  --amber: #c98a2e;
-  --amber-strong: #8a5a12;
-  --amber-soft: #f7e9cf;
+  --ink: #171c19;
+  --ink-muted: #343d37;
+  --ink-subtle: #616e65;
+  --border: #dde3de;
+  --border-strong: #829287;
+  --emerald: #176b55;
+  --emerald-hover: #12563f;
+  --emerald-soft: #e3f0ea;
   --success: #2c7549;
   --success-soft: #e4f0e7;
   --warning: #8a5a12;
@@ -40,10 +39,10 @@
   --info: #2b5f9a;
   --info-soft: #e4ecf6;
   --focus-ring: #2b5f9a;
-  --disabled-bg: #e9e4d8;
-  --disabled-text: #9c9587;
-  --hover-overlay: rgb(35 33 28 / 0.06);
-  --overlay: rgb(35 33 28 / 0.45);
+  --disabled-bg: #ecefec;
+  --disabled-text: #8a968d;
+  --hover-overlay: rgb(23 28 25 / 0.06);
+  --overlay: rgb(23 28 25 / 0.45);
 
   --background: var(--paper);
   --surface: var(--surface-white);
@@ -52,15 +51,15 @@
   --text-primary: var(--ink);
   --text-secondary: var(--ink-muted);
   --text-muted: var(--ink-subtle);
-  --primary: var(--olive);
-  --primary-hover: var(--olive-hover);
-  --primary-soft: var(--olive-soft);
+  --primary: var(--emerald);
+  --primary-hover: var(--emerald-hover);
+  --primary-soft: var(--emerald-soft);
   --on-primary: #ffffff;
   --secondary: var(--ink);
   --secondary-soft: var(--paper-deep);
-  --accent: var(--amber);
-  --accent-strong: var(--amber-strong);
-  --accent-soft: var(--amber-soft);
+  --accent: var(--emerald);
+  --accent-strong: var(--emerald-hover);
+  --accent-soft: var(--emerald-soft);
 }
 
 @theme inline {
@@ -104,8 +103,8 @@
   --radius-md: 12px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 1px 2px rgb(35 33 28 / 0.06);
-  --shadow-modal: 0 8px 24px rgb(35 33 28 / 0.08);
+  --shadow-card: 0 1px 2px rgb(23 28 25 / 0.06);
+  --shadow-modal: 0 8px 24px rgb(23 28 25 / 0.08);
 }
 
 @layer base {
@@ -128,7 +127,7 @@
   }
 
   ::selection {
-    background-color: var(--olive-soft);
+    background-color: var(--emerald-soft);
     color: var(--ink);
   }
 

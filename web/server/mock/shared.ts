@@ -210,6 +210,9 @@ export function toBookDetail(store: Db, book: DbBook, viewerId: string | null): 
   return {
     ...card,
     description: book.description,
+    translator: book.translator,
+    publisher: book.publisher,
+    isbn: book.isbn,
     images: toBookImages(book),
     category_id: book.category_id,
     city_id: book.city_id,

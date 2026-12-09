@@ -102,7 +102,7 @@ clear state change (toast + page update).
 |---|---|---|---|
 | pending | در انتظار پاسخ صاحب کتاب | neutral | request |
 | awaiting_payment | در انتظار پرداخت (۲۴ ساعت) | warning | countdown shown |
-| awaiting_handover | آماده تحویل | primary | olive |
+| awaiting_handover | آماده تحویل | primary | emerald |
 | active | در امانت | success | due date shown |
 | overdue | تأخیر در بازگشت | danger | days count |
 | completed | تکمیلشده | success muted | ratings open |

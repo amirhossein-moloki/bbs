@@ -26,19 +26,19 @@ and what happens next. Every screen answers "what do I do now?" before "what els
 ## 3. Brand Personality
 
 - **Trustworthy, not bureaucratic.** Calm surfaces, explicit consequences, no alarmism.
-- **Literary, not nostalgic.** Paper warmth and book metaphors used sparingly, no sepia
-  kitsch, no faux leather, no script fonts.
+- **Literary, not nostalgic.** Calm paper-like neutral ground and book metaphors used
+  sparingly, no sepia kitsch, no faux leather, no script fonts.
 - **Human, not cute.** Plain Persian, respectful "شما", no exclamation marks in errors.
 - **Local, not provincial.** A modern Iranian product: Persian-first typography, Jalali
   dates, Persian digits, no Western e-commerce copy translated literally.
-- **Quietly confident.** Amber accents only where action or status truly matters.
+- **Quietly confident.** Emerald accents only where action or status truly matters.
 
 ## 4. Visual Direction
 
-**Minimal library.** A warm paper background, white cards, olive primary actions, amber
-accent, generous whitespace, strong Persian typography, and thin lines instead of heavy
-shadows or gradients. The interface should feel like a well-organized reading room, not a
-storefront.
+**Minimal library.** A near-white neutral background (`#F7F8F7`), white cards, a single
+emerald brand hue (`#176B55`) for primary actions, generous whitespace, strong Persian
+typography, and thin lines instead of heavy shadows or gradients. The interface should
+feel like a well-organized reading room, not a storefront. (Palette v2, ADR-034.)
 
 Rejected directions:
 - Corporate blue SaaS: erases the cultural/reading identity and reads as generic fintech.

@@ -18,6 +18,7 @@ use crate::repositories::{
 };
 use crate::services::books as books_service;
 use crate::state::AppState;
+use crate::utils;
 use crate::utils::text;
 
 #[derive(Debug, Deserialize)]
@@ -25,6 +26,9 @@ use crate::utils::text;
 pub struct CreateBook {
     pub title: String,
     pub author: String,
+    pub translator: Option<String>,
+    pub publisher: Option<String>,
+    pub isbn: Option<String>,
     pub category_id: i16,
     pub condition: String,
     pub city_id: i16,
@@ -38,10 +42,18 @@ pub struct CreateBook {
 pub struct UpdateBook {
     pub title: Option<String>,
     pub author: Option<String>,
+    #[serde(default, deserialize_with = "utils::serde::double_option::deserialize")]
+    pub translator: Option<Option<String>>,
+    #[serde(default, deserialize_with = "utils::serde::double_option::deserialize")]
+    pub publisher: Option<Option<String>>,
+    #[serde(default, deserialize_with = "utils::serde::double_option::deserialize")]
+    pub isbn: Option<Option<String>>,
     pub category_id: Option<i16>,
     pub condition: Option<String>,
     pub city_id: Option<i16>,
+    #[serde(default, deserialize_with = "utils::serde::double_option::deserialize")]
     pub description: Option<Option<String>>,
+    #[serde(default, deserialize_with = "utils::serde::double_option::deserialize")]
     pub estimated_value_irr: Option<Option<i64>>,
     pub duration_days: Option<i16>,
     pub status: Option<String>,
@@ -117,6 +129,8 @@ pub struct BookDetailView {
     pub owner_id: Uuid,
     pub title: String,
     pub author: String,
+    pub translator: Option<String>,
+    pub publisher: Option<String>,
     pub category: Option<CategoryRef>,
     pub city: Option<CityRef>,
     pub condition: String,
@@ -124,6 +138,7 @@ pub struct BookDetailView {
     pub estimated_value_irr: Option<i64>,
     pub duration_days: i16,
     pub status: String,
+    pub isbn: Option<String>,
     pub availability: String,
     pub active_loan_id: Option<Uuid>,
     pub images: Vec<ImageView>,
@@ -230,6 +245,9 @@ pub async fn create(
         books_service::NewBook {
             title: body.title,
             author: body.author,
+            translator: body.translator,
+            publisher: body.publisher,
+            isbn: body.isbn,
             category_id: body.category_id,
             condition: body.condition,
             city_id: body.city_id,
@@ -270,6 +288,9 @@ pub async fn update(
         books_service::BookUpdate {
             title: body.title,
             author: body.author,
+            translator: body.translator,
+            publisher: body.publisher,
+            isbn: body.isbn,
             category_id: body.category_id,
             condition: body.condition,
             city_id: body.city_id,
@@ -405,6 +426,8 @@ async fn detail(
         owner_id: book.owner_id,
         title: book.title,
         author: book.author,
+        translator: book.translator,
+        publisher: book.publisher,
         category: category.map(|category| CategoryRef {
             id: category.id,
             name_fa: category.name_fa,
@@ -419,6 +442,7 @@ async fn detail(
         estimated_value_irr: book.estimated_value_irr,
         duration_days: book.duration_days,
         status: book.status,
+        isbn: book.isbn,
         availability,
         active_loan_id,
         images: images

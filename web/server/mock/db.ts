@@ -58,6 +58,9 @@ export interface DbBook {
   owner_id: string;
   title: string;
   author: string;
+  translator: string | null;
+  publisher: string | null;
+  isbn: string | null;
   description: string | null;
   category_id: number | null;
   city_id: number;
@@ -483,6 +486,9 @@ function seedDb(): Db {
     owner: string;
     title: string;
     author: string;
+    translator?: string;
+    publisher?: string;
+    isbn?: string;
     cat: number;
     city: number;
     condition: BookCondition;
@@ -496,6 +502,9 @@ function seedDb(): Db {
       owner: sara,
       title: "کیمیاگر",
       author: "پائولو کوئلیو",
+      translator: "دل‌آرا قهرمان",
+      publisher: "درسا",
+      isbn: "9789644170266",
       cat: 1,
       city: 1,
       condition: "good",
@@ -509,6 +518,8 @@ function seedDb(): Db {
       owner: sara,
       title: "سووشون",
       author: "سیمین دانشور",
+      publisher: "خوارزمی",
+      isbn: "9789644870456",
       cat: 1,
       city: 1,
       condition: "good",
@@ -683,6 +694,9 @@ function seedDb(): Db {
       owner_id: t.owner,
       title: t.title,
       author: t.author,
+      translator: t.translator ?? null,
+      publisher: t.publisher ?? null,
+      isbn: t.isbn ?? null,
       description: t.desc,
       category_id: t.cat,
       city_id: t.city,

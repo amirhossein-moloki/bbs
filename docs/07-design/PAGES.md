@@ -4,7 +4,7 @@ Status: Approved · Date: 2026-12-08. Normative page specifications. Every route
 exists in `docs/07-design/PAGES.md` (this file) and in the product docs; routes not listed
 here must not be built. Persian UI, English slugs.
 
-Legend: **Auth** = public / user / admin. **Primary action** = the single olive CTA on the
+Legend: **Auth** = public / user / admin. **Primary action** = the single emerald CTA on the
 page. **States** = loading / empty / error beyond the happy path. Responsive rules follow
 RESPONSIVE_DESIGN.md unless a page adds detail. “TBD” = not decided in product docs; do not
 invent, record in OPEN_QUESTIONS.md when it blocks a task.

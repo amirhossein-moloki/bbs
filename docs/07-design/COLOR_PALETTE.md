@@ -1,14 +1,15 @@
 # Color Palette
 
-Status: Approved · Date: 2026-12-08 · Supersedes color values in the earlier DESIGN_SYSTEM
-draft; direction unchanged (ADR-022).
+Status: Approved · Date: 2026-12-09 · Palette v2 (ADR-034) supersedes the v1 warm
+paper/olive/amber values (2026-12-08, recorded in ADR-034); direction and token
+architecture unchanged (ADR-022 still governs light-only MVP).
 
 ## 1. Architecture
 
 Two layers, one source of truth:
 
 1. **Primitive tokens** — raw palette values on `:root` in `web/app/globals.css`
-   (`--paper`, `--olive`, `--ink`, …). Never used directly in components.
+   (`--paper`, `--emerald`, `--ink`, …). Never used directly in components.
 2. **Semantic tokens** — purpose-named CSS variables (`--background`, `--surface`,
    `--text-primary`, `--primary`, `--danger`, …) that map to primitives. Tailwind
    utilities are generated from them via `@theme inline`, so feature code uses classes
@@ -19,40 +20,44 @@ Rules:
   variables directly.
 - A new color requires a documented role, contrast verification, and an update to this
   file — not a one-off class.
-- Light theme only in MVP (ADR-022). A dark theme would remap the semantic layer; adding
-  one requires a new ADR.
+- Light theme only in MVP (ADR-022). The approved dark values are documented in §7 but
+  intentionally not applied; activating them requires an ADR (see ADR-034).
+- Brand identity: a single emerald hue. **Never** use the retired mint `#58C5A0`, and
+  never introduce yellow, gold, orange, copper, blue, or cyan as brand accents (blue
+  exists only as the semantic info/focus color).
 
-## 2. Primitives
+## 2. Primitives (Light theme — implemented)
 
 | Token | Hex | Description |
 |---|---|---|
-| `--paper` | `#F6F1E7` | Warm paper ground |
-| `--paper-deep` | `#EFE8D8` | Muted panels, hover surfaces |
+| `--paper` | `#F7F8F7` | Cool green-tinted ground |
+| `--paper-deep` | `#ECEFEC` | Raised/secondary surfaces, hover |
 | `--surface-white` | `#FFFFFF` | Cards, inputs, sheets |
-| `--ink` | `#23211C` | Warm near-black |
-| `--ink-muted` | `#6B6558` | Secondary text |
-| `--ink-subtle` | `#9C9587` | Placeholders, disabled text, tertiary |
-| `--border` | `#E2DAC8` | Hairline dividers, input borders |
-| `--border-strong` | `#CFC4AB` | Emphasized dividers (rare) |
-| `--olive` | `#4F6146` | Brand primary |
-| `--olive-hover` | `#3F4E38` | Primary hover/active, text on olive-soft |
-| `--olive-soft` | `#E7EBDF` | Selected rows, soft badges |
-| `--amber` | `#C98A2E` | Brand accent (surfaces/icons only) |
-| `--amber-strong` | `#8A5A12` | Amber-family text on light surfaces |
-| `--amber-soft` | `#F7E9CF` | Accent badge background |
-| `--success` | `#2C7549` | Success text/icon, success button |
+| `--ink` | `#171C19` | Near-black primary text |
+| `--ink-muted` | `#343D37` | Secondary text |
+| `--ink-subtle` | `#616E65` | Placeholders, tertiary text (AA on all surfaces) |
+| `--border` | `#DDE3DE` | Hairline dividers, input borders |
+| `--border-strong` | `#829287` | Emphasized boundaries (≥3:1 non-text) |
+| `--emerald` | `#176B55` | Brand primary |
+| `--emerald-hover` | `#12563F` | Primary hover/active, accent-strong text |
+| `--emerald-soft` | `#E3F0EA` | Selected rows, soft badges, selection highlight |
+| `--success` | `#2C7549` | Success text/icon |
 | `--success-soft` | `#E4F0E7` | Success badge background |
-| `--warning` | `#8A5A12` | Warning text/icon |
+| `--warning` | `#8A5A12` | Warning text/icon (semantic, not brand) |
 | `--warning-soft` | `#F7E9CF` | Warning badge background |
 | `--danger` | `#B4443A` | Errors, destructive actions, overdue |
 | `--danger-strong` | `#9A342C` | Destructive hover/active |
 | `--danger-soft` | `#F8E5E2` | Error badge/alert background |
-| `--info` | `#2B5F9A` | Information, focus ring on light |
+| `--info` | `#2B5F9A` | Information, focus ring (semantic, not brand) |
 | `--info-soft` | `#E4ECF6` | Info badge background |
-| `--disabled-bg` | `#E9E4D8` | Disabled control background |
-| `--disabled-text` | `#9C9587` | Disabled label/icon |
-| `--hover-overlay` | `rgb(35 33 28 / 0.06)` | Generic hover overlay on images/tiles |
-| `--overlay` | `rgb(35 33 28 / 0.45)` | Modal backdrop |
+| `--disabled-bg` | `#ECEFEC` | Disabled control background |
+| `--disabled-text` | `#8A968D` | Disabled label/icon |
+| `--hover-overlay` | `rgb(23 28 25 / 0.06)` | Generic hover overlay on images/tiles |
+| `--overlay` | `rgb(23 28 25 / 0.45)` | Modal backdrop |
+
+The v1 `--amber`/`--amber-strong`/`--amber-soft` accent primitives were **removed**;
+the amber hue survives only as the semantic warning color. Shadows use
+`rgb(23 28 25 / …)`.
 
 ## 3. Semantic Tokens
 
@@ -64,18 +69,18 @@ Rules:
 | Surface muted | `--surface-muted` | `--paper-deep` | `bg-surface-muted` | Secondary panels, hover, skeleton |
 | Text primary | `--text-primary` | `--ink` | `text-ink` | Body, headings |
 | Text secondary | `--text-secondary` | `--ink-muted` | `text-ink-muted` | Hints, captions, metadata |
-| Text muted | `--text-muted` | `--ink-subtle` | `text-ink-subtle` | Placeholders, disabled, tertiary |
-| Border | `--border` | `#E2DAC8` | `border-border` | Inputs, dividers, cards |
-| Border strong | `--border-strong` | `#CFC4AB` | `border-border-strong` | Table headers, emphasized rules |
-| Primary | `--primary` | `--olive` | `bg-primary`, `text-primary`, `border-primary` | Primary buttons, links, active nav |
-| Primary hover | `--primary-hover` | `--olive-hover` | `bg-primary-hover`, `text-primary-hover` | Hover/active, text on primary-soft |
-| Primary soft | `--primary-soft` | `--olive-soft` | `bg-primary-soft` | Selected states, soft badges |
+| Text muted | `--text-muted` | `--ink-subtle` | `text-ink-subtle` | Placeholders, tertiary |
+| Border | `--border` | `#DDE3DE` | `border-border` | Inputs, dividers, cards |
+| Border strong | `--border-strong` | `#829287` | `border-border-strong` | Emphasized rules, boundaries that must self-identify |
+| Primary | `--primary` | `--emerald` | `bg-primary`, `text-primary`, `border-primary` | Primary buttons, links, active nav |
+| Primary hover | `--primary-hover` | `--emerald-hover` | `bg-primary-hover`, `text-primary-hover` | Hover/active, text on primary-soft |
+| Primary soft | `--primary-soft` | `--emerald-soft` | `bg-primary-soft` | Selected states, soft badges |
 | On primary | `--on-primary` | `#FFFFFF` | `text-on-primary` | Text/icon on primary fills |
 | Secondary | `--secondary` | `--ink` | `text-secondary`, `bg-secondary` | Secondary emphasis, neutral actions |
 | Secondary soft | `--secondary-soft` | `--paper-deep` | `bg-secondary-soft` | Secondary surfaces |
-| Accent | `--accent` | `--amber` | `bg-accent`, `border-accent` | Highlights, "new", decorative only |
-| Accent strong | `--accent-strong` | `--amber-strong` | `text-accent-strong` | Accent text on light surfaces |
-| Accent soft | `--accent-soft` | `--amber-soft` | `bg-accent-soft` | Accent badges |
+| Accent | `--accent` | `--emerald` | `bg-accent`, `border-accent` | Brand emphasis (same hue as primary by design) |
+| Accent strong | `--accent-strong` | `--emerald-hover` | `text-accent-strong` | Accent text (e.g. rating stars, avatar fallback) |
+| Accent soft | `--accent-soft` | `--emerald-soft` | `bg-accent-soft` | Accent badges, avatar fallback |
 | Success | `--success` | `#2C7549` | `text-success`, `bg-success` | Positive states, on-time |
 | Success soft | `--success-soft` | `#E4F0E7` | `bg-success-soft` | Success badges |
 | Warning | `--warning` | `#8A5A12` | `text-warning` | Due soon, pending payment |
@@ -86,74 +91,102 @@ Rules:
 | Information | `--info` | `#2B5F9A` | `text-info` | Informational alerts |
 | Info soft | `--info-soft` | `#E4ECF6` | `bg-info-soft` | Info badges/alerts |
 | Focus | `--focus-ring` | `#2B5F9A` | `outline-focus` | Focus ring (2 px, offset 2 px) |
-| Hover | `--hover-overlay` | `rgb(35 33 28 / .06)` | `bg-hover` | Overlay hover on media/tiles |
-| Disabled | `--disabled-bg` / `--disabled-text` | `#E9E4D8` / `#9C9587` | `bg-disabled`, `text-disabled-text` | Disabled controls |
-| Overlay | `--overlay` | `rgb(35 33 28 / .45)` | `bg-overlay` | Backdrop behind modals |
+| Hover | `--hover-overlay` | `rgb(23 28 25 / .06)` | `bg-hover` | Overlay hover on media/tiles |
+| Disabled | `--disabled-bg` / `--disabled-text` | `#ECEFEC` / `#8A968D` | `bg-disabled`, `text-disabled-text` | Disabled controls |
+| Overlay | `--overlay` | `rgb(23 28 25 / .45)` | `bg-overlay` | Backdrop behind modals |
 
-`--secondary` exists for completeness (neutral emphasis); BSS has one hue-led brand
-(olive) and a functional accent (amber). Do not add a second brand hue.
+`--secondary` exists for completeness (neutral emphasis). BSS has exactly one brand
+hue (emerald `#176B55` light / `#28634F` dark). Do not add a second brand hue.
 
 ## 4. Contrast Verification
 
-Measured WCAG 2.x ratios (sRGB). Thresholds: normal text 4.5, large text 3.0,
-non-text UI 3.0.
+Measured WCAG 2.2 ratios (sRGB, relative luminance). Thresholds: normal text 4.5,
+large text 3.0, non-text UI 3.0.
+
+### Light theme (implemented)
 
 | Pair | Ratio | Verdict |
 |---|---|---|
-| ink on paper | 14.29 | AAA |
-| ink on surface | 16.08 | AAA |
-| ink-muted on paper | 5.14 | AA |
-| ink-muted on surface | 5.79 | AA |
-| ink-muted on surface-muted | 4.74 | AA |
-| white on olive (buttons) | 6.71 | AA |
-| olive text on paper | 5.96 | AA |
-| olive text on surface | 6.71 | AA |
-| olive-hover on olive-soft | 7.36 | AAA |
-| ink on olive-soft | 13.28 | AAA |
-| ink on amber (badge text) | 5.48 | AA |
-| white on amber | 2.93 | **Fail — never use** |
-| amber-strong on paper | 5.25 | AA |
-| ink on amber-soft | 13.41 | AAA |
-| success on paper | 4.98 | AA |
+| ink `#171C19` on paper `#F7F8F7` | 16.21 | AAA |
+| ink on surface `#FFFFFF` | 17.26 | AAA |
+| ink on raised `#ECEFEC` | 14.90 | AAA |
+| ink-muted `#343D37` on paper | 10.56 | AAA |
+| ink-muted on surface | 11.24 | AAA |
+| ink-muted on raised | 9.70 | AAA |
+| ink-subtle `#616E65` on paper | 5.02 | AA |
+| ink-subtle on surface | 5.35 | AA |
+| ink-subtle on raised | 4.62 | AA |
+| white on emerald `#176B55` (primary buttons) | 6.42 | AA |
+| emerald text on paper (links) | 6.03 | AA |
+| emerald text on surface | 6.42 | AA |
+| emerald text on raised | 5.54 | AA |
+| white on emerald-hover `#12563F` | 8.65 | AAA |
+| emerald-hover on emerald-soft | 7.38 | AAA |
+| emerald on emerald-soft `#E3F0EA` (badges/avatar) | 5.48 | AA |
+| ink on emerald-soft | 14.73 | AAA |
+| success on paper | 5.26 | AA |
 | success on surface | 5.60 | AA |
 | white on success | 5.60 | AA |
 | ink on success-soft | 13.72 | AAA |
-| warning on paper | 5.25 | AA |
-| ink on warning-soft | 13.41 | AAA |
-| danger on paper | 4.87 | AA |
+| warning on paper | 5.55 | AA |
+| warning on warning-soft | 4.93 | AA |
+| danger on paper | 5.15 | AA |
 | danger on surface | 5.49 | AA |
 | white on danger | 5.49 | AA |
 | white on danger-strong | 7.24 | AAA |
 | ink on danger-soft | 13.25 | AAA |
-| info on paper | 5.82 | AA |
+| info on paper | 6.15 | AA |
 | info on surface | 6.55 | AA |
 | white on info | 6.55 | AA |
-| ink on info-soft | 13.50 | AAA |
-| focus ring on paper | 5.82 | AA (non-text 3.0) |
-| border on surface | 1.39 | Decorative only — do not rely on it as a control boundary |
-| disabled-text on disabled-bg | 2.34 | Exempt (disabled controls), kept legible |
+| focus ring on paper (non-text) | 6.15 | Pass 3.0 |
+| border-strong `#829287` on paper (non-text) | 3.08 | Pass 3.0 |
+| border-strong on surface (non-text) | 3.28 | Pass 3.0 |
+| border `#DDE3DE` on paper / surface | 1.22 / 1.30 | Decorative only — cards also separate via surface vs background; do not rely on `--border` alone to identify a control |
+| disabled-text on disabled-bg | 2.65 | Exempt (disabled), kept recognizable |
 
-**Deviation log:** the earlier draft used success `#2F7D4F` (4.48 on paper — below AA) and
-warning text `#B7791F` (3.23 on paper). Success was darkened to `#2C7549`; warning text
-uses `#8A5A12`. Amber `#C98A2E` is retained for surfaces/icons only.
+**Deviation log (v2):** `--ink-subtle` was set to `#616E65` (not a value from the
+approved table, which lists only seven roles) so placeholders/tertiary text clear AA;
+`--border-strong` `#829287` likewise extends the approved set to reach the 3:1 non-text
+minimum. `--emerald-hover` `#12563F` is the darkest in-family step that keeps white
+button text ≥4.5 on hover. All other values are verbatim from the approved palette.
+
+### Dark theme (documented, NOT applied — ADR-022/ADR-034)
+
+| Pair | Ratio | Verdict |
+|---|---|---|
+| d-ink `#F5F7F5` on d-bg `#101512` | 17.14 | AAA |
+| d-ink on d-surface `#19221D` | 15.15 | AAA |
+| d-ink on d-raised `#26332B` | 12.26 | AAA |
+| d-ink-muted `#B8C2BB` on d-bg | 10.08 | AAA |
+| d-ink-muted on d-surface | 8.91 | AAA |
+| d-ink-muted on d-raised | 7.21 | AAA |
+| white on d-emerald `#28634F` (buttons) | 7.03 | AAA |
+| d-ink on d-emerald | 6.53 | AA |
+| white on d-emerald-hover `#1E5140` | 9.11 | AAA |
+| d-emerald on d-bg (non-text) | 2.63 | **Below 3.0 — dark-accent fills must carry white text or a border; never rely on the green alone** |
+| d-border `#354239` on d-bg | 1.75 | Decorative only |
 
 ## 5. Usage Rules
 
-- **Primary olive** is for actionable elements only: primary button, links, active tab,
-  selected nav. Do not use it for headings or large fills.
-- **Amber** marks "new/attention" and illustration; never body text, never a page
-  background, never an error state.
+- 60-30-10 distribution: neutrals dominate (background + surfaces), cards/containers
+  structure the page, and emerald is reserved for primary actions and meaningful brand
+  emphasis (~10%). Never use green as a large decorative fill.
+- **Primary emerald** is for actionable elements only: primary button, links, active
+  tab, selected nav. Do not use it for headings or large fills.
+- The accent family is the **same emerald** (by design); there is no second brand hue.
+  Amber/gold/orange/copper/blue/cyan are forbidden as brand accents; blue appears only
+  as semantic info/focus.
 - **Status colors** follow the mapping in `UI_GUIDELINES.md` §6. Never invent a status
   color. Always combine color with icon and Persian label.
 - **Danger** is reserved for destructive actions, errors, and overdue. A danger button
   appears once per view; it never receives initial focus.
 - **Borders** are 1 px and quiet. Do not simulate elevation with heavy borders.
-- **Disabled** controls keep readable text and `not-allowed` cursor; they are exempt from
-  contrast minimums but must remain recognizable.
+- **Disabled** controls keep readable text and `not-allowed` cursor; they are exempt
+  from contrast minimums but must remain recognizable.
 - **Images**: place book covers on `surface-muted`; never tint user photos; use
   `hover-overlay` instead of filters.
-- **Charts/admin**: use olive for primary series, amber for secondary, ink-muted grid
-  lines; status colors only for semantic states.
+- **Charts/admin**: use emerald for the primary series, `--ink-muted` for secondary,
+  quiet grid lines; status colors only for semantic states.
 
 ## 6. State Tokens
 
@@ -170,11 +203,25 @@ uses `#8A5A12`. Amber `#C98A2E` is retained for surfaces/icons only.
 
 ## 7. Dark Mode
 
-Not in MVP (ADR-022). Reasons: mobile outdoor legibility is the primary context, admin
-and public pages would double visual QA scope, and no user research justifies it. The
-semantic layer is dark-ready: adding `[data-theme="dark"]` with remapped semantic
-variables must not require component changes. A dark theme requires an ADR and contrast
-re-verification.
+Not in MVP (ADR-022). The approved dark tokens below are the **documented target** so a
+future dark theme only remaps the semantic layer — no component changes (ADR-034).
+Activating them (`[data-theme="dark"]` or media query, plus a toggle decision) requires
+a new ADR and visual re-verification.
+
+| Role | Dark token | Hex |
+|---|---|---|
+| Background | d-background | `#101512` |
+| Surface | d-surface | `#19221D` |
+| Surface raised / muted | d-surface-raised | `#26332B` |
+| Text primary | d-text-primary | `#F5F7F5` |
+| Text secondary | d-text-secondary | `#B8C2BB` |
+| Brand accent | d-accent | `#28634F` |
+| Border | d-border | `#354239` |
+
+Derived (proposed at activation time): hover `#1E5140`, soft tint `#22352B`,
+focus ring — keep a high-contrast ring (e.g. `#7FC0A8`) pending verification.
+Caveat: `#28634F` on `#101512` is 2.63:1 — below the 3:1 non-text minimum — so on dark,
+green UI must always pair with white text or a visible border.
 
 ## 8. Adding or Changing Colors
 

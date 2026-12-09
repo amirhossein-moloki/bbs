@@ -10,8 +10,8 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 | Documentation baseline (v0.1.0) | done | 35 docs in `docs/` + 6 root files + 2 placeholder READMEs |
 | M1 Foundation | done (mock providers) | T-001…T-009, T-052, T-053 implemented in Rust; M1 frontend on real API; T-035 adapter awaiting sandbox creds |
 | M2 Catalog & Requests | done (mock providers) | T-013/014, T-017/018, T-020/021, T-023 implemented in Rust; M2 frontend on real API; loans/payments pages still mock until M3 |
-| M3 Money & Custody | backend done (mock providers); frontend still mock | Loans/payments/codes/refunds/jobs/renewal/phone-share API in Rust; web switch to real API pending |
-| M4 Trust, Admin, Launch | frontend done; launch blocked | All 14 admin pages + state shells; backend, hardening, E2E, deploy remain todo |
+| M3 Money & Custody | backend done (mock providers); frontend on real API | Loans/payments/codes/refunds/jobs/renewal/phone-share API in Rust; loan/payment screens read the real API through `web/lib/server/data.ts` (mock payment/SMS providers) |
+| M4 Trust, Admin, Launch | in progress | Ratings backend + UI switch done (T-039); all 14 admin pages on mock; disputes, admin business APIs, hardening, E2E, deploy remain |
 
 ## Task Status
 
@@ -20,6 +20,7 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 | Backend done (M1) | T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009, T-052, T-053 |
 | Backend done (M2) | T-013, T-014, T-017, T-018, T-020, T-021, T-023 |
 | Backend done (M3) | T-025 (mock + Zibal adapter), T-026, T-028, T-029, T-030, T-031, T-033, T-034, T-037/038 API portions (renewal, phone share) |
+| Backend done (M4) | T-039 (ratings API + web entry point; `dispute` action still filtered until T-040) |
 | Backend partial | T-035 (Melipayamak adapter written; sandbox credentials not exercised), T-047 (headers + prod guards; CSP pending), T-048 (global/auth limits; per-upload/per-search pending) |
 | Backend done (reference data) | T-058 API endpoints; frontend option loading remains |
 | Frontend deliverables done against mock layer | T-010, T-011, T-012, T-015, T-016, T-019, T-022, T-027, T-032, T-036…T-046, T-059, T-061 |
@@ -27,6 +28,115 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 | Backend/API/ops tasks | T-024…T-026, T-028…T-031, T-033/034, T-040, T-054…T-056 remain todo |
 
 ## Session Log
+
+### 2026-12-09 — Brand palette v2: emerald on neutral (ADR-034)
+- User request: replace the v1 warm palette (paper `#F6F1E7`, olive `#4F6146`, amber
+  accent) with the approved emerald-on-neutral system; light implemented, dark tokens
+  documented only (ADR-022 light-only MVP preserved).
+- `web/app/globals.css`: all primitive values replaced; `--amber*` primitives removed,
+  `--olive*` renamed `--emerald*`; semantic `accent` family now maps to emerald (single
+  brand hue); status colors unchanged; shadows/overlays rebased to `rgb(23 28 25 / …)`.
+  Contrast-driven support values: `--ink-subtle #616E65`, `--border-strong #829287`,
+  `--emerald-hover #12563F`, `--disabled-text #8A968D` (table + deviation log in
+  COLOR_PALETTE.md §4).
+- `web/app/layout.tsx` themeColor → `#F7F8F7`. No component hex values existed
+  (verified by grep); token classes pick the new values up automatically.
+- Docs: COLOR_PALETTE.md rewritten (light + dark token tables, new WCAG 2.2 contrast
+  table, deviation log, dark caveat `#28634F` on `#101512` = 2.63:1); BRAND_IDENTITY,
+  DESIGN_SYSTEM, DESIGN_BRIEF, UI_GUIDELINES, ACCESSIBILITY, COMPONENTS, PAGES,
+  SPACING_AND_LAYOUT updated; ADR-034 added to DECISIONS.md. AGENTS.md has no color
+  values — unchanged.
+- Verification: dev server + in-app browser computed-style checks on `/`, `/design`,
+  `/books`, `/login`, `/how-it-works` — zero old-palette computed colors; primary
+  button `#176B55`/white, secondary neutral, danger/disabled/badge/star tokens correct.
+  Gates: `npm run lint`, `npm run typecheck`, `npm run test` (42), `npm run build` all
+  green. Backend untouched.
+- Retained: mock-only placeholder book-cover/evidence SVGs keep mixed illustration
+  colors (demo content, not tokens).
+
+### 2026-12-09 — In-system catalog + optional ISBN (ADR-033)
+- User request: selectable نویسنده/مترجم/ناشر and an optional book-title list that does
+  not block unknown books, plus a global book code (ISBN). Answers: organic in-system
+  catalog, ISBN optional, reference tables with FK.
+- Migration `m20261208_000010_book_references`: new tables `authors`/`translators`/
+  `publishers` (unique `name_norm`) and `works` (unique `(title_norm, author_id)`,
+  unique `isbn`, trgm index); `books.author_id` NOT NULL + `translator_id`/
+  `publisher_id`/`isbn`; backfill from existing books. Rebuilt `bss_test` and applied
+  migrations 1–10.
+- API: `POST/PATCH /books` accept optional `isbn` (digit normalization incl.
+  Persian/Arabic, hyphen strip, ISBN-10→13 conversion, checksum; VALIDATION_001
+  `details.field="isbn"`); PATCH clear-on-null (double_option). Reference rows upserted
+  and `works` inserted/refreshed in the book transaction. New authenticated endpoints
+  `GET /references/authors|translators|publishers|works?q=` (max 8). `q` search now
+  matches ISBN too. Integration tests added to `tests/auth_flow.rs` (auth, normalization,
+  ISBN-10 conversion, invalid-checksum 400, suggest endpoints, PATCH clear).
+- Web: SuggestInput pattern documented in `docs/07-design/COMPONENTS.md` before
+  implementation; new `web/components/ui/suggest-input.tsx` (combobox, debounced,
+  keyboard-accessible, free text always accepted); book form uses works suggestions for
+  title (prefills author/translator/publisher/ISBN) and name suggestions for
+  author/translator/publisher; optional ISBN field with client+server validation; ISBN
+  shown on the public book detail page. Mock layer: `/references/*` routes, suggest
+  helpers, ISBN in mock book create/update/detail/seed.
+- Gates: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
+  (19 tests) all green; `npm run lint`, `npm run typecheck`, `npm run test` (42),
+  `npm run build` all green.
+- Docs updated: DATABASE_SCHEMA §2 (catalog tables/columns/indexes),
+  API_SPECIFICATION §2.2 + §3 (isbn, /references), FEATURES F-03, COMPONENTS,
+  DECISIONS ADR-033.
+
+### 2026-12-08 — Catalog: translator/publisher fields (ADR-032)
+- User request: add مترجم (translator) and ناشر (publisher) to every book.
+- Migration `m20261208_000009_book_bibliography`: `books.translator`/`publisher`
+  VARCHAR(120) nullable + `translator_norm`/`publisher_norm TEXT NOT NULL DEFAULT ''
+  with gin_trgm_ops indexes (same normalize-on-write pattern as title/author).
+- API: optional on POST/PATCH `/books` (≤120 chars, BOOK_001); returned in book detail;
+  `q` search now matches translator/publisher too. PATCH uses a `double_option` serde
+  helper so JSON `null` clears the value while omission keeps it — this also fixed the
+  pre-existing (broken) clear-on-null for `description` and `estimated_value_irr`.
+- Tests: extended `book_crud_images_and_search_flow` — create with translator/publisher
+  echoed, search by translator, PATCH `{"translator": null}` clears while publisher
+  survives (Persian query percent-encoded in the test URI).
+- Web: `BookDetail` type + server adapter mapping, mock layer (DbBook, BookInput,
+  create/update, detail), form inputs مترجم/ناشر (optional, ≤120), public detail page
+  shows «ترجمهٔ … · ناشر: …» under the author.
+- Docs: DATABASE_SCHEMA (books DDL + indexes), API_SPECIFICATION §3 (fields, PATCH
+  null semantics, q coverage), FEATURES F-03, ADR-032.
+- Gate: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
+  (19 passed: 7 unit + 8 auth_flow + 4 lending_flow); web `npm run lint`, `typecheck`,
+  `test` (42 passed), `build` — all green.
+
+### 2026-12-08 — M4 backend: ratings API + web entry point enabled
+- Tasks: T-039 (backend + frontend switch). Scope: `api/` ratings endpoint, one-line
+  web adapter change, docs. No schema changes (ratings table existed since T-002).
+- API: new `services/ratings.rs`; `POST /loans/:id/ratings` — participant-only (404 for
+  strangers), `completed` only (RATE_001), once per `(loan, rater)` (RATE_002; DB
+  `UNIQUE(loan_id, rater_id)` backstop), within settings `rating_window_days` of
+  `returned_at` (RATE_003), `stars` must be 1–5 (VALIDATION_001 otherwise), optional
+  comment trimmed and ≤500 chars (RATE_004). Returns 201
+  `{id, loan_id, ratee_id, stars, comment, created_at}`; inserts the rating and a
+  `rating_received` notification for the ratee in one transaction (`FOR UPDATE` loan
+  lock). Public profile stats/last-5 already consumed ratings (T-023).
+- Web: removed `rate` from the `M4_ACTIONS` filter in `web/lib/server/data.ts` and set
+  `can_rate` from the API response; the existing rating dialog in
+  `LoanActionsPanel` is now reachable end-to-end (`dispute` stays filtered until T-040).
+- Tests: new `ratings_rules_once_per_side_window_and_profile` (RATE_001 before
+  completion, VALIDATION_001 stars=0, RATE_004 501-char comment, 404 stranger, 201 both
+  sides, RATE_002 duplicate, `can_rate`/`my_rating_submitted` flip, public profile
+  avg 4.0/count 1/comment visible, exactly one `rating_received` notification,
+  RATE_003 after the 30-day window). Gate: `cargo fmt --check`,
+  `cargo clippy --all-targets -- -D warnings`, `cargo test` (7 unit + 8 auth_flow +
+  4 lending_flow = 19) all pass. Web gate: `npm run lint`, `npm run typecheck`,
+  `npm run test` (42), `npm run build` all pass.
+- Environment note: this machine has no Docker/WSL/PostgreSQL service, so tests ran
+  against a scratch `embedded-postgres` cluster (PostgreSQL 19) on `127.0.0.1:5432`
+  (data in `.tmp-pg/pgdata`; safe to delete). It needed `--encoding=UTF8 --locale=C`
+  (default WIN1252 init breaks Persian seed text) and `127.0.0.1` instead of
+  `localhost` in `DATABASE_URL`/`TEST_DATABASE_URL` (server listens IPv4-only; `::1`
+  is refused, which made sqlx time out). `.env` was created from `.env.example` with
+  those URLs; switch back to the compose port 5434 if Docker becomes available.
+- Docs: `API_SPECIFICATION.md` §12 ratings status. No commits made.
+- Next: T-040 disputes API + UI (7-day window, ≤5 private evidence images, admin
+  decision, compensation cap 10,000,000 IRR), then admin business APIs, hardening/E2E.
 
 ### 2026-12-08 — M3 backend: loans, payments, custody codes, refunds, jobs
 - Scope: `api/` only; docs updated. Frontend still reads loans/payments from the mock

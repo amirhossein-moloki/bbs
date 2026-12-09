@@ -32,6 +32,8 @@ import {
   removeBookImage,
   addBookImage,
   setBookStatus,
+  suggestNames,
+  suggestWorks,
   updateBook,
   updateMe,
   uploadAvatar,
@@ -234,6 +236,14 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
     }
     if (path.length === 1 && path[0] === "categories" && method === "GET") {
       return respond(listCategories(), requestId);
+    }
+    if (path.length === 2 && path[0] === "references" && method === "GET") {
+      requireUserSession(at);
+      const q = queryOf(req).q ?? "";
+      if (path[1] === "authors") return respond(suggestNames("authors", q), requestId);
+      if (path[1] === "translators") return respond(suggestNames("translators", q), requestId);
+      if (path[1] === "publishers") return respond(suggestNames("publishers", q), requestId);
+      if (path[1] === "works") return respond(suggestWorks(q), requestId);
     }
     if (path[0] === "settings" && path[1] === "public" && method === "GET") {
       return respond(getPublicSettings(), requestId);

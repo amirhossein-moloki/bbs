@@ -96,6 +96,25 @@ export default async function BookDetailPage({
             </div>
             <h1 className="type-h1 text-ink">{book.title}</h1>
             <p className="type-lead text-ink-muted">{book.author}</p>
+            {book.translator || book.publisher || book.isbn ? (
+              <p className="type-body-sm text-ink-muted">
+                {book.translator ? <span>ترجمهٔ {book.translator}</span> : null}
+                {book.translator && book.publisher ? (
+                  <span aria-hidden className="mx-2">
+                    ·
+                  </span>
+                ) : null}
+                {book.publisher ? <span>ناشر: {book.publisher}</span> : null}
+                {book.isbn ? (
+                  <>
+                    <span aria-hidden className="mx-2">
+                      ·
+                    </span>
+                    <span dir="ltr">شابک: {book.isbn}</span>
+                  </>
+                ) : null}
+              </p>
+            ) : null}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 type-body-sm text-ink-muted">
               <span className="inline-flex items-center gap-1">
                 <MapPin aria-hidden className="size-4" />

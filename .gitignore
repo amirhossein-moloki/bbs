@@ -36,5 +36,6 @@ test-results/
 # Uploads / local data
 uploads/
 tmp/
+.tmp-pg/
 *.dump
 *.sql.gz

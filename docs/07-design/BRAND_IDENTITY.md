@@ -1,6 +1,7 @@
 # Brand Identity
 
-Status: Approved · Date: 2026-12-08 · Binding with ADR-022.
+Status: Approved · Date: 2026-12-09 · Binding with ADR-022; palette v2 per ADR-034
+(supersedes the 2026-12-08 warm paper/olive/amber values).
 
 ## 1. Brand Core
 
@@ -18,8 +19,8 @@ devices. The visual reward is clarity.
 
 - Name: **BSS** (Latin uppercase; no expansion or tagline lockup required). Domain TBD
   (OQ-01); never hardcode a hostname in visuals.
-- Wordmark: typeset "BSS" in Vazirmatn Bold, letter-spacing `0.18em`, olive `--primary`
-  on paper. No custom lettering until a real logo is commissioned.
+- Wordmark: typeset "BSS" in Vazirmatn Bold, letter-spacing `0.18em`, emerald
+  `--primary` on paper. No custom lettering until a real logo is commissioned.
 - Monogram concept (asset TBD): a "B" whose counter suggests an open page. Listed as a
   concept only; the text wordmark is normative until an asset exists.
 - Clear space: at least the height of the "B" on all sides. Minimum size: 20 px height.
@@ -30,9 +31,9 @@ devices. The visual reward is clarity.
 
 | Context | Treatment |
 |---|---|
-| Public header | Wordmark, olive, 20 px tall |
-| App sidebar (collapsed) | Monogram or "B" placeholder in olive |
-| Favicon | "B" on paper square, olive |
+| Public header | Wordmark, emerald, 20 px tall |
+| App sidebar (collapsed) | Monogram or "B" placeholder in emerald |
+| Favicon | "B" on paper square, emerald |
 | Loading / splash | Wordmark centered on paper background |
 | Admin header | Wordmark with "پنل مدیریت" label beside it, not merged |
 
@@ -40,11 +41,15 @@ devices. The visual reward is clarity.
 
 The palette is the strongest brand asset (full values in `COLOR_PALETTE.md`):
 
-- **Paper** (`#F6F1E7`): the app's ground; signals calm and print culture.
-- **Olive** (`#4F6146`): primary actions and identity; mature, natural, not corporate.
-- **Amber** (`#C98A2E`): accent for "new", highlights, and warmth; never a background for
-  body text.
-- **Ink** (`#23211C`): near-black warm text; never pure `#000`.
+- **Paper** (`#F7F8F7`): the app's ground — a cool, near-white neutral with a faint
+  green cast; neutrals dominate the interface (~60% background, ~30% surfaces).
+- **Emerald** (`#176B55` light, `#28634F` dark): the single brand hue. Reserved for
+  primary actions and meaningful emphasis (~10%); never large decorative fills.
+- **Ink** (`#171C19`): near-black text; never pure `#000`.
+- There is no second accent hue. The retired amber accent and the bright mint
+  `#58C5A0` are both forbidden, as are yellow/gold/orange/copper/blue/cyan brand
+  accents. Amber exists only as the semantic warning color, blue only as semantic
+  info/focus.
 
 Status colors (success/warning/danger/info) are functional, not decorative. They must
 never be used to create brand moments.
@@ -71,7 +76,7 @@ font family. Details in `TYPOGRAPHY.md`.
 - **Book covers are user photos.** Present them at 3:4 with `object-fit: cover`, a neutral
   `--surface-muted` placeholder, and no decorative frames or rounded "polaroid" effects.
 - **Illustration is rare.** Empty states use one-line illustrations (book, shelf, chat)
-  in olive/amber on paper; no characters, no mascots, no 3D.
+  in emerald/ink on paper; no characters, no mascots, no 3D.
 - **No stock photography** in product flows. Marketing may use consented community photos
   with natural light; no handshakes, no fake diversity grids.
 - **Screenshots** of the product are allowed on public pages but must show real UI, not
@@ -105,7 +110,8 @@ components. Formatting rules (digits, dates, money) are in `TYPOGRAPHY.md` and
 ## 10. Misuse
 
 - Do not introduce purple/blue gradients, glassmorphism, neumorphism, or dark neon.
-- Do not use amber as a large background behind text.
+- Do not use emerald as a large background behind text, and never use the retired amber
+  accent or mint `#58C5A0` anywhere.
 - Do not add a second font, script type, or Persian calligraphy in UI chrome.
 - Do not use illustrations to fill space or replace missing content.
 - Do not use the wordmark as a link target inside forms or dialogs.

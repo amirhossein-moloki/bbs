@@ -29,19 +29,21 @@ Implementation: `web/app/globals.css` (tokens, type utilities, base styles),
 
 ## 2. Design Direction — "کتابخانهٔ آرام" (A Quiet Library)
 
-Retained from ADR-022. The interface should feel like a calm reading room: warm paper,
-muted olive, a single amber accent, generous Persian typography, and no visual noise.
-Users are lending personal property to strangers; the UI's job is to feel trustworthy,
-orderly, and human — not clever or promotional.
+Retained from ADR-022; palette values per ADR-034. The interface should feel like a
+calm reading room: near-white neutral ground, white surfaces, a single emerald brand
+hue used sparingly, generous Persian typography, and no visual noise. Users are lending
+personal property to strangers; the UI's job is to feel trustworthy, orderly, and
+human — not clever or promotional.
 
 Rejected alternatives (documented in DESIGN_BRIEF.md): generic Persian SaaS blue; a
 colorful social-network look; a "startup gradient" style.
 
 ## 3. Identity at a Glance
 
-- **Primary** olive `#4F6146` — actions, links, active state.
-- **Accent** amber `#C98A2E` — highlights/illustration only (text uses `#8A5A12`).
-- **Ground** paper `#F6F1E7`; surfaces white; ink `#23211C`.
+- **Primary** emerald `#176B55` — actions, links, active state (single brand hue).
+- **Accent** — same emerald family (no second accent); highlights/rating stars use the
+  emerald tokens.
+- **Ground** paper `#F7F8F7`; surfaces white; ink `#171C19`.
 - **Success** `#2C7549`, **warning text** `#8A5A12`, **danger** `#B4443A`, **info**
   `#2B5F9A`. (Success/warning values are accessibility-driven updates to the ADR-022
   draft; see COLOR_PALETTE.md §4.)
@@ -75,7 +77,7 @@ Full values: COLOR_PALETTE.md, TYPOGRAPHY.md.
 
 Two layers in `web/app/globals.css`:
 
-1. **Primitives** (`--paper`, `--olive`, `--ink`, …) — raw values, never used in
+1. **Primitives** (`--paper`, `--emerald`, `--ink`, …) — raw values, never used in
    components.
 2. **Semantic** (`--background`, `--surface`, `--text-primary`, `--primary`, `--danger`,
    …) — exposed to Tailwind via `@theme inline` as utilities: `bg-surface`,
@@ -97,7 +99,7 @@ Rules:
   antialiased rendering.
 - Focus: `:focus-visible` → 2 px `--focus` outline, 2 px offset, on all interactive
   elements; never `outline: none` without a replacement.
-- Selection: olive-soft background, ink text.
+- Selection: emerald-soft background, ink text.
 - Inputs render at ≥16 px to avoid iOS zoom; `font-family` inherits Vazirmatn.
 - Scrollbars use default browser styling (no custom scrollbar art).
 

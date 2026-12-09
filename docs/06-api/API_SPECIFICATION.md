@@ -75,11 +75,26 @@ Public display settings only (no finance internals, no admin values). 200:
 "active_loans_limit": 2, "renewal_days": 15, "dispute_window_days": 7,
 "rating_window_days": 30, "max_book_images": 3, "max_active_listings": 10 }`
 
+## 2.2 Catalog suggestions (ADR-033)
+
+Authenticated member endpoints backing the book form's optional autocomplete
+(`q` ≤100 chars, max 8 results, empty array when nothing matches). The catalog is
+organic — rows are created automatically from what members list; selection is always
+optional and free text is accepted.
+
+### GET `/references/works?q=`
+`200 → [{ "id":"...", "title":"...", "author":"...", "translator":"...|null",
+"publisher":"...|null", "isbn":"978...|null" }]` — match on title, author, or ISBN.
+
+### GET `/references/authors?q=` · `/references/translators?q=` · `/references/publishers?q=`
+`200 → [{ "id":"...", "name":"..." }]`. 401 for guests.
+
 ## 3. Books
 
 ### GET `/books`
 Query: `q`, `category_id`, `city_id`, `condition`, `availability=available|on_loan|all`
 (default `available`), `owner_id`, `sort=newest|oldest|title|duration`, `page`, `limit`.
+`q` is a normalized substring match over title, author, translator, publisher, and ISBN.
 200:
 ```json
 { "data":[{ "id":"...", "title":"...", "author":"...", "cover_url":"...",
@@ -102,13 +117,23 @@ similar (4). 404 BOOK_007.
 
 ### POST `/books`
 ```json
-{ "title":"...", "author":"...", "category_id":5, "condition":"good",
+{ "title":"...", "author":"...", "translator":"...", "publisher":"...", "isbn":"978-0-306-40615-7",
+  "category_id":5, "condition":"good",
   "city_id":1, "description":"...", "estimated_value_irr":3000000, "duration_days":15 }
 ```
-201 → book. Errors: BOOK_001/005, VALIDATION_001.
+`translator` and `publisher` are optional (≤120 chars each) and are returned in the
+detail response. `isbn` is optional; digits (Persian/Arabic included) are normalized,
+hyphens stripped, and an ISBN-10 is converted to ISBN-13 — the stored/returned value is
+the 13-digit form. Invalid checksum → VALIDATION_001 with `details.field="isbn"`. On
+create, the server also upserts the author/translator/publisher reference rows and the
+`works` catalog entry (ADR-033). 201 → book. Errors: BOOK_001/005, VALIDATION_001.
 
 ### PATCH `/books/:id`
-Partial update; same fields + `status` (`active|paused`). Owner only. Errors: BOOK_004, AUTHZ_001.
+Partial update; same fields + `status` (`active|paused`). Owner only. For the optional
+text fields (`translator`, `publisher`, `description`), `isbn`, and
+`estimated_value_irr`, sending JSON `null` clears the value; omitting the field keeps
+it unchanged.
+Errors: BOOK_004, AUTHZ_001.
 
 ### DELETE `/books/:id`
 Soft-remove. 204. Errors: BOOK_004.
@@ -417,9 +442,20 @@ with the mock payment provider; every endpoint in §5 except ratings and dispute
 - `POST /payments/mock/complete` (test env + mock provider only) completes/fails a
   pending payment without a gateway so the whole flow is testable offline.
 
-M3 not yet implemented: ratings (§5 `POST /loans/:id/ratings`), disputes (§5/§8), admin
-loans/ledgers (§8), and real Zibal/Melipayamak credentials (adapters exist; mock
-providers remain the active path until `.env` holds sandbox keys).
+Ratings (M4, 2026-12-08): `POST /loans/:id/ratings` is implemented — participant only
+(404 for others), `completed` loans only (RATE_001), once per (loan, rater) (RATE_002,
+enforced by service check plus the `UNIQUE(loan_id, rater_id)` constraint), within
+settings `rating_window_days` of `returned_at` (RATE_003), `stars` validated 1–5 and
+optional `comment` trimmed to ≤500 chars (RATE_004; out-of-range `stars` is
+VALIDATION_001). Returns 201 with `{id, loan_id, ratee_id, stars, comment, created_at}`,
+writes a `rating_received` notification for the ratee, and feeds the public profile
+stats (`avg_rating`, `rating_count`) and last-5 visible comments (hidden ratings are
+excluded). Ratings are immutable; only moderation hide (admin, M4 pending) changes
+visibility.
+
+M4 not yet implemented: disputes (§5/§8), admin business APIs (§8), and real
+Zibal/Melipayamak credentials (adapters exist; mock providers remain the active path
+until `.env` holds sandbox keys).
 
 Local/test-only helper (never enabled in staging or production): `GET /test/last-code?phone=`
 returns `{ "code": "<6 digits>" }` for the latest mock-SMS OTP; it requires the constant-time

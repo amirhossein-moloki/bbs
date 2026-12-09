@@ -103,7 +103,10 @@ pub async fn list<C: ConnectionTrait>(
         query = query.filter(
             Condition::any()
                 .add(books::Column::TitleNorm.contains(q))
-                .add(books::Column::AuthorNorm.contains(q)),
+                .add(books::Column::AuthorNorm.contains(q))
+                .add(books::Column::TranslatorNorm.contains(q))
+                .add(books::Column::PublisherNorm.contains(q))
+                .add(books::Column::Isbn.contains(q)),
         );
     }
     if let Some(category_id) = filter.category_id {

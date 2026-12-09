@@ -334,6 +334,72 @@ async fn loan_status(router: &Router, cookie: &str, loan_id: Uuid) -> Reply {
     .await
 }
 
+async fn complete_loan(
+    router: &Router,
+    state: &AppState,
+    owner: &Session,
+    borrower: &Session,
+    book_id: Uuid,
+) -> Uuid {
+    let request = request_loan(router, borrower, book_id).await;
+    let loan = accept_request(router, owner, request).await;
+    let redirect_url = start_payment(router, borrower, loan).await;
+    let paid = hit_callback(router, &redirect_url).await;
+    assert_eq!(paid.status, StatusCode::TEMPORARY_REDIRECT);
+
+    let started = post_action(
+        router,
+        &format!("/api/v1/loans/{loan}/handover/start"),
+        &owner.cookies,
+    )
+    .await;
+    assert_eq!(started.status, StatusCode::OK, "{:?}", started.body);
+    let handover_code = state.sms.last_code_for_test(&borrower.phone).expect("code");
+    let handed = post_code(
+        router,
+        &format!("/api/v1/loans/{loan}/handover/confirm"),
+        &handover_code,
+        &owner.cookies,
+    )
+    .await;
+    assert_eq!(handed.body["status"], "active", "{:?}", handed.body);
+
+    let return_start = post_action(
+        router,
+        &format!("/api/v1/loans/{loan}/return/start"),
+        &borrower.cookies,
+    )
+    .await;
+    assert_eq!(return_start.status, StatusCode::OK);
+    let return_code = state.sms.last_code_for_test(&owner.phone).expect("code");
+    let completed = post_code(
+        router,
+        &format!("/api/v1/loans/{loan}/return/confirm"),
+        &return_code,
+        &borrower.cookies,
+    )
+    .await;
+    assert_eq!(
+        completed.body["status"], "completed",
+        "{:?}",
+        completed.body
+    );
+    loan
+}
+
+async fn submit_rating(router: &Router, cookie: &str, loan_id: Uuid, body: JsonValue) -> Reply {
+    send(
+        router,
+        json_request(
+            Method::POST,
+            &format!("/api/v1/loans/{loan_id}/ratings"),
+            Some(body),
+            Some(cookie),
+        ),
+    )
+    .await
+}
+
 fn tehran_due_date(duration_days: i64) -> String {
     let tehran = FixedOffset::east_opt(3 * 3600 + 1800).unwrap();
     (Utc::now().with_timezone(&tehran).date_naive() + Duration::days(duration_days)).to_string()
@@ -688,4 +754,194 @@ async fn expiry_jobs_expire_unpaid_loans_and_stale_requests() {
     .await;
     assert_eq!(request_view.status, StatusCode::OK);
     assert_eq!(request_view.body["status"], "expired");
+}
+
+#[tokio::test]
+async fn ratings_rules_once_per_side_window_and_profile() {
+    let (router, state) = setup().await;
+    let owner = register(&router, &state).await;
+    let borrower = register(&router, &state).await;
+    let stranger = register(&router, &state).await;
+    let book = create_book(&router, &owner, "کتاب امتیازدهی").await;
+    let request = request_loan(&router, &borrower, book).await;
+    let loan = accept_request(&router, &owner, request).await;
+    let redirect_url = start_payment(&router, &borrower, loan).await;
+    let paid = hit_callback(&router, &redirect_url).await;
+    assert_eq!(paid.status, StatusCode::TEMPORARY_REDIRECT);
+    let started = post_action(
+        &router,
+        &format!("/api/v1/loans/{loan}/handover/start"),
+        &owner.cookies,
+    )
+    .await;
+    assert_eq!(started.status, StatusCode::OK);
+    let handover_code = state.sms.last_code_for_test(&borrower.phone).expect("code");
+    let handed = post_code(
+        &router,
+        &format!("/api/v1/loans/{loan}/handover/confirm"),
+        &handover_code,
+        &owner.cookies,
+    )
+    .await;
+    assert_eq!(handed.body["status"], "active");
+
+    // Rating is blocked before completion (RATE_001) and validates input first.
+    let early = submit_rating(
+        &router,
+        &borrower.cookies,
+        loan,
+        json!({ "stars": 5, "comment": null }),
+    )
+    .await;
+    assert_eq!(early.error_code(), "RATE_001");
+    let zero_stars = submit_rating(
+        &router,
+        &borrower.cookies,
+        loan,
+        json!({ "stars": 0, "comment": null }),
+    )
+    .await;
+    assert_eq!(zero_stars.error_code(), "VALIDATION_001");
+    let long_comment = submit_rating(
+        &router,
+        &borrower.cookies,
+        loan,
+        json!({ "stars": 4, "comment": "الف".repeat(501) }),
+    )
+    .await;
+    assert_eq!(long_comment.error_code(), "RATE_004");
+    let foreign = submit_rating(
+        &router,
+        &stranger.cookies,
+        loan,
+        json!({ "stars": 5, "comment": null }),
+    )
+    .await;
+    assert_eq!(foreign.error_code(), "NOT_FOUND_001");
+
+    // Complete the loan, then both sides rate exactly once.
+    let return_start = post_action(
+        &router,
+        &format!("/api/v1/loans/{loan}/return/start"),
+        &borrower.cookies,
+    )
+    .await;
+    assert_eq!(return_start.status, StatusCode::OK);
+    let return_code = state.sms.last_code_for_test(&owner.phone).expect("code");
+    let completed = post_code(
+        &router,
+        &format!("/api/v1/loans/{loan}/return/confirm"),
+        &return_code,
+        &borrower.cookies,
+    )
+    .await;
+    assert_eq!(completed.body["status"], "completed");
+
+    let from_borrower = submit_rating(
+        &router,
+        &borrower.cookies,
+        loan,
+        json!({ "stars": 4, "comment": "کتاب سالم و تحویل به‌موقع" }),
+    )
+    .await;
+    assert_eq!(
+        from_borrower.status,
+        StatusCode::CREATED,
+        "{:?}",
+        from_borrower.body
+    );
+    assert_eq!(from_borrower.body["stars"], 4);
+    assert_eq!(from_borrower.body["comment"], "کتاب سالم و تحویل به‌موقع");
+    let owner_id: Uuid = from_borrower.body["ratee_id"]
+        .as_str()
+        .expect("ratee id")
+        .parse()
+        .expect("uuid");
+
+    let duplicate = submit_rating(
+        &router,
+        &borrower.cookies,
+        loan,
+        json!({ "stars": 5, "comment": null }),
+    )
+    .await;
+    assert_eq!(duplicate.error_code(), "RATE_002");
+
+    let from_owner = submit_rating(
+        &router,
+        &owner.cookies,
+        loan,
+        json!({ "stars": 5, "comment": null }),
+    )
+    .await;
+    assert_eq!(
+        from_owner.status,
+        StatusCode::CREATED,
+        "{:?}",
+        from_owner.body
+    );
+    let borrower_id = borrower_id_of(&state, &borrower.phone).await;
+    assert_eq!(
+        from_owner.body["ratee_id"]
+            .as_str()
+            .map(|value| value.to_string()),
+        Some(borrower_id.to_string())
+    );
+
+    let detail = loan_status(&router, &owner.cookies, loan).await;
+    assert_eq!(detail.body["can_rate"], false);
+    assert_eq!(detail.body["my_rating_submitted"], true);
+
+    // Public profile shows the new rating and the average.
+    let profile = send(&router, get(&format!("/api/v1/users/{owner_id}"), None)).await;
+    assert_eq!(profile.status, StatusCode::OK);
+    assert_eq!(profile.body["stats"]["rating_count"], 1);
+    assert_eq!(profile.body["stats"]["avg_rating"], 4.0);
+    assert_eq!(profile.body["ratings"].as_array().map(Vec::len), Some(1));
+    assert_eq!(
+        profile.body["ratings"][0]["comment"],
+        "کتاب سالم و تحویل به‌موقع"
+    );
+
+    // The ratee receives exactly one rating notification.
+    let notifications = scalar(
+        &state,
+        "SELECT COUNT(*)::bigint AS value FROM notifications \
+         WHERE user_id = $1 AND type = 'rating_received'",
+        vec![Value::from(owner_id)],
+    )
+    .await;
+    assert_eq!(notifications, 1);
+
+    // A second loan completed outside the 30-day window is RATE_003.
+    let book2 = create_book(&router, &owner, "کتاب مهلت امتیاز").await;
+    let loan2 = complete_loan(&router, &state, &owner, &borrower, book2).await;
+    exec(
+        &state,
+        "UPDATE loans SET returned_at = now() - interval '31 days' WHERE id = $1",
+        vec![Value::from(loan2)],
+    )
+    .await;
+    let late = submit_rating(
+        &router,
+        &borrower.cookies,
+        loan2,
+        json!({ "stars": 5, "comment": null }),
+    )
+    .await;
+    assert_eq!(late.error_code(), "RATE_003");
+}
+
+async fn borrower_id_of(state: &AppState, phone: &str) -> Uuid {
+    let row = state
+        .db
+        .query_one(Statement::from_sql_and_values(
+            state.db.get_database_backend(),
+            "SELECT id FROM users WHERE phone = $1",
+            vec![Value::from(phone)],
+        ))
+        .await
+        .expect("user query")
+        .expect("user row");
+    row.try_get::<Uuid>("", "id").expect("user id")
 }

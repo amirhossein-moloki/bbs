@@ -8,20 +8,43 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { Select } from "@/components/ui/select";
+import { SuggestInput } from "@/components/ui/suggest-input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { ApiClientError, apiFetch, codeOf, messageOf } from "@/lib/api/client";
 import { imageFileError } from "@/lib/files";
 import { formatNumber, toLatinDigits } from "@/lib/format";
 import { conditionLabel } from "@/lib/status";
-import type { BookCondition, BookDetail, BookImage, Category, City } from "@/lib/types";
+import type {
+  BookCondition,
+  BookDetail,
+  BookImage,
+  Category,
+  City,
+  NameSuggestion,
+  WorkSuggestion,
+} from "@/lib/types";
 
 const CONDITIONS: BookCondition[] = ["new", "good", "fair", "damaged"];
 const DURATIONS = [7, 14, 21, 30, 45, 60];
 
+async function fetchNameSuggestions(
+  kind: "authors" | "translators" | "publishers",
+  q: string,
+): Promise<NameSuggestion[]> {
+  return apiFetch<NameSuggestion[]>(`/api/v1/references/${kind}?q=${encodeURIComponent(q)}`);
+}
+
+async function fetchWorkSuggestions(q: string): Promise<WorkSuggestion[]> {
+  return apiFetch<WorkSuggestion[]>(`/api/v1/references/works?q=${encodeURIComponent(q)}`);
+}
+
 interface FieldErrors {
   title?: string;
   author?: string;
+  translator?: string;
+  publisher?: string;
+  isbn?: string;
   description?: string;
   city?: string;
   category?: string;
@@ -48,6 +71,9 @@ export function BookForm({
   const fileRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState(book?.title ?? "");
   const [author, setAuthor] = useState(book?.author ?? "");
+  const [translator, setTranslator] = useState(book?.translator ?? "");
+  const [publisher, setPublisher] = useState(book?.publisher ?? "");
+  const [isbn, setIsbn] = useState(book?.isbn ?? "");
   const [description, setDescription] = useState(book?.description ?? "");
   const [cityId, setCityId] = useState(String(book?.city_id ?? defaults.city_id));
   const [categoryId, setCategoryId] = useState(
@@ -75,6 +101,12 @@ export function BookForm({
       next.title = "عنوان کتاب را بین ۱ تا ۱۲۰ نویسه وارد کنید.";
     if (author.trim().length < 1 || author.trim().length > 80)
       next.author = "نام نویسنده را بین ۱ تا ۸۰ نویسه وارد کنید.";
+    if (translator.trim().length > 120)
+      next.translator = "نام مترجم حداکثر ۱۲۰ نویسه است.";
+    if (publisher.trim().length > 120)
+      next.publisher = "نام ناشر حداکثر ۱۲۰ نویسه است.";
+    if (isbn.trim() && !/^[0-9Xx][0-9Xx\-\s]{8,16}$/.test(isbn.trim()))
+      next.isbn = "شابک را با رقم وارد کنید (۱۰ یا ۱۳ رقمی).";
     if (description.length > 1000)
       next.description = "توضیحات حداکثر ۱۰۰۰ نویسه است.";
     if (!cities.some((c) => String(c.id) === cityId)) next.city = "شهر را انتخاب کنید.";
@@ -97,6 +129,9 @@ export function BookForm({
       const field = typeof error.details?.field === "string" ? error.details.field : null;
       if (field === "title") setErrors((e) => ({ ...e, title: error.message }));
       else if (field === "author") setErrors((e) => ({ ...e, author: error.message }));
+      else if (field === "translator") setErrors((e) => ({ ...e, translator: error.message }));
+      else if (field === "publisher") setErrors((e) => ({ ...e, publisher: error.message }));
+      else if (field === "isbn") setErrors((e) => ({ ...e, isbn: error.message }));
       else if (field === "description") setErrors((e) => ({ ...e, description: error.message }));
       else if (field === "city_id") setErrors((e) => ({ ...e, city: error.message }));
       else if (field === "condition") setErrors((e) => ({ ...e, condition: error.message }));
@@ -191,6 +226,9 @@ export function BookForm({
     const body = {
       title: title.trim(),
       author: author.trim(),
+      translator: translator.trim() || null,
+      publisher: publisher.trim() || null,
+      isbn: isbn.trim() || null,
       description: description.trim() || null,
       city_id: Number(cityId),
       category_id: Number(categoryId),
@@ -271,22 +309,65 @@ export function BookForm({
           <h2 id="book-specs" className="type-h3 text-ink">
             مشخصات کتاب
           </h2>
-          <Input
+          <SuggestInput
             label="عنوان کتاب"
             value={title}
             maxLength={120}
-            onChange={(event) => setTitle(event.target.value)}
+            getSuggestions={fetchWorkSuggestions}
+            itemLabel={(work) => `${work.title} — ${work.author}`}
+            onPick={(work) => {
+              setAuthor(work.author);
+              setTranslator(work.translator ?? "");
+              setPublisher(work.publisher ?? "");
+              setIsbn(work.isbn ?? "");
+            }}
+            onValueChange={setTitle}
             error={errors.title}
+            hint="در حال تایپ، کتاب‌های ثبت‌شده پیشنهاد می‌شوند؛ انتخاب اختیاری است."
             required
           />
-          <Input
+          <SuggestInput
             label="نویسنده"
             value={author}
             maxLength={80}
-            onChange={(event) => setAuthor(event.target.value)}
+            getSuggestions={(q) => fetchNameSuggestions("authors", q)}
+            itemLabel={(item) => item.name}
+            onValueChange={setAuthor}
             error={errors.author}
             required
           />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SuggestInput
+              label="مترجم (اختیاری)"
+              value={translator}
+              maxLength={120}
+              getSuggestions={(q) => fetchNameSuggestions("translators", q)}
+              itemLabel={(item) => item.name}
+              onValueChange={setTranslator}
+              error={errors.translator}
+            />
+            <SuggestInput
+              label="ناشر (اختیاری)"
+              value={publisher}
+              maxLength={120}
+              getSuggestions={(q) => fetchNameSuggestions("publishers", q)}
+              itemLabel={(item) => item.name}
+              onValueChange={setPublisher}
+              error={errors.publisher}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="شابک (اختیاری)"
+              dir="ltr"
+              inputMode="numeric"
+              placeholder="978-..."
+              value={isbn}
+              maxLength={17}
+              onChange={(event) => setIsbn(event.target.value)}
+              error={errors.isbn}
+            />
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Select
               label="شهر"

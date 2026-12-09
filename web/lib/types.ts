@@ -135,6 +135,9 @@ export interface SimilarBook {
 
 export interface BookDetail extends BookCardItem {
   description: string | null;
+  translator: string | null;
+  publisher: string | null;
+  isbn: string | null;
   images: BookImage[];
   category_id: number | null;
   city_id: number;
@@ -145,6 +148,20 @@ export interface BookDetail extends BookCardItem {
   status: BookStatus;
   estimated_value_irr: number | null;
   active_loan_id: string | null;
+}
+
+export interface NameSuggestion {
+  id: string;
+  name: string;
+}
+
+export interface WorkSuggestion {
+  id: string;
+  title: string;
+  author: string;
+  translator: string | null;
+  publisher: string | null;
+  isbn: string | null;
 }
 
 export interface RequestBookSummary {

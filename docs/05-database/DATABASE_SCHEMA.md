@@ -120,6 +120,44 @@ CREATE INDEX audit_target_idx ON admin_audit_log(target_type, target_id);
 ## 2. Catalog
 
 ```sql
+CREATE TABLE authors (
+  id          UUID PRIMARY KEY,
+  name        VARCHAR(120) NOT NULL,
+  name_norm   TEXT NOT NULL UNIQUE,
+  created_by  UUID REFERENCES users(id),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE translators (
+  id          UUID PRIMARY KEY,
+  name        VARCHAR(120) NOT NULL,
+  name_norm   TEXT NOT NULL UNIQUE,
+  created_by  UUID REFERENCES users(id),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE publishers (
+  id          UUID PRIMARY KEY,
+  name        VARCHAR(120) NOT NULL,
+  name_norm   TEXT NOT NULL UNIQUE,
+  created_by  UUID REFERENCES users(id),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE works (
+  id            UUID PRIMARY KEY,
+  title         VARCHAR(200) NOT NULL,
+  title_norm    TEXT NOT NULL,
+  author_id     UUID NOT NULL REFERENCES authors(id),
+  translator_id UUID REFERENCES translators(id),
+  publisher_id  UUID REFERENCES publishers(id),
+  isbn          VARCHAR(13) UNIQUE,
+  created_by    UUID REFERENCES users(id),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX works_title_author_unique ON works(title_norm, author_id);
+CREATE INDEX works_title_trgm ON works USING gin (title_norm gin_trgm_ops);
+
 CREATE TABLE books (
   id                   UUID PRIMARY KEY,
   owner_id             UUID NOT NULL REFERENCES users(id),
@@ -127,6 +165,14 @@ CREATE TABLE books (
   title_norm           TEXT NOT NULL,
   author               VARCHAR(120) NOT NULL,
   author_norm          TEXT NOT NULL,
+  author_id            UUID NOT NULL REFERENCES authors(id),
+  translator           VARCHAR(120),
+  translator_norm      TEXT NOT NULL DEFAULT '',
+  translator_id        UUID REFERENCES translators(id),
+  publisher            VARCHAR(120),
+  publisher_norm       TEXT NOT NULL DEFAULT '',
+  publisher_id         UUID REFERENCES publishers(id),
+  isbn                 VARCHAR(13),
   category_id          SMALLINT NOT NULL REFERENCES categories(id),
   condition            TEXT NOT NULL CHECK (condition IN ('new','good','fair','damaged')),
   city_id              SMALLINT NOT NULL REFERENCES cities(id),
@@ -142,6 +188,11 @@ CREATE INDEX books_browse_idx ON books(status, city_id, created_at DESC);
 CREATE INDEX books_owner_idx ON books(owner_id);
 CREATE INDEX books_title_trgm ON books USING gin (title_norm gin_trgm_ops);
 CREATE INDEX books_author_trgm ON books USING gin (author_norm gin_trgm_ops);
+CREATE INDEX books_translator_trgm ON books USING gin (translator_norm gin_trgm_ops);
+CREATE INDEX books_publisher_trgm ON books USING gin (publisher_norm gin_trgm_ops);
+CREATE INDEX books_author_ref_idx ON books(author_id);
+CREATE INDEX books_translator_ref_idx ON books(translator_id);
+CREATE INDEX books_publisher_ref_idx ON books(publisher_id);
 
 CREATE TABLE book_images (
   id           UUID PRIMARY KEY,
@@ -154,6 +205,15 @@ CREATE TABLE book_images (
 CREATE UNIQUE INDEX book_images_one_cover ON book_images(book_id) WHERE is_cover;
 CREATE INDEX book_images_book_idx ON book_images(book_id, sort_order);
 ```
+
+In-system catalog (ADR-033): `authors`, `translators`, `publishers`, and `works` grow
+organically from what members list. On book create/update the server upserts reference
+rows (`ON CONFLICT (name_norm)`) and inserts/refreshes a `works` row — all inside the
+same transaction as the book write. The denormalized `title/author/translator/publisher`
+columns on `books` stay as display/search snapshots; the `*_id` columns are the
+relational links. `works.isbn` and `books.isbn` are optional, normalized 13-digit
+ISBN-13 (ISBN-10 input converted; checksum verified). The `/references/*` suggestion
+endpoints read these tables; no manual moderation of the catalog exists in MVP.
 
 ## 3. Requests and Loans
 

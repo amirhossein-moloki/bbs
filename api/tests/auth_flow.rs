@@ -555,6 +555,237 @@ async fn book_crud_images_and_search_flow() {
         .any(|item| item["id"] == Value::String(book_id.clone()));
     assert!(found, "created book must be searchable: {:?}", search.body);
 
+    // Bibliography fields: optional at create, searchable, clearable on update.
+    let category_id = first_category_id(&router).await;
+    let translated = send(
+        &router,
+        json_request(
+            Method::POST,
+            "/api/v1/books",
+            Some(json!({
+                "title": format!("کتاب ترجمه‌شده {marker}"),
+                "author": "نویسندهٔ خارجی",
+                "translator": "مترجم نمونه",
+                "publisher": "نشر نمونه",
+                "category_id": category_id,
+                "condition": "good",
+                "city_id": 1,
+                "duration_days": 15
+            })),
+            Some(owner.as_str()),
+        ),
+    )
+    .await;
+    assert_eq!(
+        translated.status,
+        StatusCode::CREATED,
+        "{:?}",
+        translated.body
+    );
+    let translated_id = translated.body["id"].as_str().unwrap().to_string();
+    assert_eq!(translated.body["translator"], "مترجم نمونه");
+    assert_eq!(translated.body["publisher"], "نشر نمونه");
+
+    let by_translator = send(
+        &router,
+        get(
+            "/api/v1/books?q=%D9%85%D8%AA%D8%B1%D8%AC%D9%85%20%D9%86%D9%85%D9%88%D9%86%D9%87",
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(by_translator.status, StatusCode::OK);
+    assert!(by_translator.body["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["id"] == Value::String(translated_id.clone())));
+
+    let cleared = send(
+        &router,
+        json_request(
+            Method::PATCH,
+            &format!("/api/v1/books/{translated_id}"),
+            Some(json!({ "translator": null })),
+            Some(owner.as_str()),
+        ),
+    )
+    .await;
+    assert_eq!(cleared.status, StatusCode::OK, "{:?}", cleared.body);
+    assert_eq!(
+        cleared.body["translator"],
+        Value::Null,
+        "{:?}",
+        cleared.body
+    );
+    assert_eq!(cleared.body["publisher"], "نشر نمونه");
+
+    // References: ISBN validation/normalization, in-system catalog suggestions.
+    sea_orm::ConnectionTrait::execute(
+        &state.db,
+        sea_orm::Statement::from_string(
+            sea_orm::DatabaseBackend::Postgres,
+            "DELETE FROM works WHERE title_norm LIKE 'reference work%';".to_string(),
+        ),
+    )
+    .await
+    .expect("cleanup suggestion works");
+    let anon_suggest = send(&router, get("/api/v1/references/authors?q=a", None)).await;
+    assert_eq!(anon_suggest.status, StatusCode::UNAUTHORIZED);
+    let isbn_book = send(
+        &router,
+        json_request(
+            Method::POST,
+            "/api/v1/books",
+            Some(json!({
+                "title": format!("Reference Work {marker}"),
+                "author": "Reference Author",
+                "publisher": "Reference Pub",
+                "isbn": "978-0-306-40615-7",
+                "category_id": category_id,
+                "condition": "good",
+                "city_id": 1,
+                "duration_days": 15
+            })),
+            Some(owner.as_str()),
+        ),
+    )
+    .await;
+    assert_eq!(
+        isbn_book.status,
+        StatusCode::CREATED,
+        "{:?}",
+        isbn_book.body
+    );
+    assert_eq!(isbn_book.body["isbn"], "9780306406157");
+
+    let by_isbn = send(&router, get("/api/v1/books?q=9780306406157", None)).await;
+    assert_eq!(by_isbn.status, StatusCode::OK);
+    assert!(by_isbn.body["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["title"] == json!(format!("Reference Work {marker}"))));
+
+    let bad_isbn = send(
+        &router,
+        json_request(
+            Method::POST,
+            "/api/v1/books",
+            Some(json!({
+                "title": format!("Bad Isbn {marker}"),
+                "author": "Reference Author",
+                "isbn": "9780306406158",
+                "category_id": category_id,
+                "condition": "good",
+                "city_id": 1,
+                "duration_days": 15
+            })),
+            Some(owner.as_str()),
+        ),
+    )
+    .await;
+    assert_eq!(
+        bad_isbn.status,
+        StatusCode::BAD_REQUEST,
+        "{:?}",
+        bad_isbn.body
+    );
+    assert_eq!(bad_isbn.body["error"]["code"], "VALIDATION_001");
+    assert_eq!(
+        bad_isbn.body["error"]["details"]["fields"][0]["field"],
+        "isbn"
+    );
+
+    let isbn10_book = send(
+        &router,
+        json_request(
+            Method::POST,
+            "/api/v1/books",
+            Some(json!({
+                "title": format!("Reference Work 2 {marker}"),
+                "author": "Reference Author",
+                "isbn": "0-306-40615-2",
+                "category_id": category_id,
+                "condition": "good",
+                "city_id": 1,
+                "duration_days": 15
+            })),
+            Some(owner.as_str()),
+        ),
+    )
+    .await;
+    assert_eq!(
+        isbn10_book.status,
+        StatusCode::CREATED,
+        "{:?}",
+        isbn10_book.body
+    );
+    assert_eq!(isbn10_book.body["isbn"], "9780306406157");
+
+    let authors_suggest = send(
+        &router,
+        get(
+            "/api/v1/references/authors?q=Reference%20Author",
+            Some(owner.as_str()),
+        ),
+    )
+    .await;
+    assert_eq!(
+        authors_suggest.status,
+        StatusCode::OK,
+        "{:?}",
+        authors_suggest.body
+    );
+    assert!(authors_suggest
+        .body
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| { item["name"] == json!("Reference Author") }));
+
+    let works_suggest = send(
+        &router,
+        get(
+            "/api/v1/references/works?q=Reference%20Work",
+            Some(owner.as_str()),
+        ),
+    )
+    .await;
+    assert_eq!(
+        works_suggest.status,
+        StatusCode::OK,
+        "{:?}",
+        works_suggest.body
+    );
+    assert!(
+        works_suggest.body.as_array().unwrap().iter().any(|item| {
+            item["title"] == json!(format!("Reference Work {marker}"))
+                && item["author"] == "Reference Author"
+                && item["publisher"] == "Reference Pub"
+        }),
+        "{:?}",
+        works_suggest.body
+    );
+
+    let cleared_isbn = send(
+        &router,
+        json_request(
+            Method::PATCH,
+            &format!("/api/v1/books/{}", isbn10_book.body["id"].as_str().unwrap()),
+            Some(json!({ "isbn": null })),
+            Some(owner.as_str()),
+        ),
+    )
+    .await;
+    assert_eq!(
+        cleared_isbn.status,
+        StatusCode::OK,
+        "{:?}",
+        cleared_isbn.body
+    );
+    assert_eq!(cleared_isbn.body["isbn"], Value::Null);
+
     let anonymous = send(&router, get(&format!("/api/v1/books/{book_id}"), None)).await;
     assert_eq!(anonymous.status, StatusCode::OK);
     assert_eq!(anonymous.body["is_owner"], Value::Bool(false));

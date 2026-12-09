@@ -15,6 +15,7 @@ use crate::middleware::auth::AuthUser;
 use crate::services::codes::{self, CodePurpose};
 use crate::services::loans::{self, overdue_days};
 use crate::services::payments;
+use crate::services::ratings;
 use crate::state::AppState;
 
 #[derive(Debug, Serialize)]
@@ -172,6 +173,23 @@ pub struct PaymentInitView {
     pub payment_id: Uuid,
     pub redirect_url: String,
     pub amount_irr: i64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RateBody {
+    pub stars: i16,
+    pub comment: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RatingView {
+    pub id: Uuid,
+    pub loan_id: Uuid,
+    pub ratee_id: Uuid,
+    pub stars: i16,
+    pub comment: Option<String>,
+    pub created_at: DateTime<Utc>,
 }
 
 pub async fn mine(
@@ -424,6 +442,27 @@ pub async fn unshare_phone(
     let loan_id = id.parse::<Uuid>().map_err(|_| AppError::NotFound)?;
     let shared = loans::set_phone_share(&state, auth.id(), loan_id, false).await?;
     Ok(Json(PhoneShareView { shared }))
+}
+
+pub async fn rate(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    auth: AuthUser,
+    ValidatedJson(body): ValidatedJson<RateBody>,
+) -> AppResult<(StatusCode, Json<RatingView>)> {
+    let loan_id = id.parse::<Uuid>().map_err(|_| AppError::NotFound)?;
+    let submitted = ratings::submit(&state, auth.id(), loan_id, body.stars, body.comment).await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(RatingView {
+            id: submitted.id,
+            loan_id: submitted.loan_id,
+            ratee_id: submitted.ratee_id,
+            stars: submitted.stars,
+            comment: submitted.comment,
+            created_at: submitted.created_at,
+        }),
+    ))
 }
 
 fn detail_view(state: &AppState, auth: &AuthUser, detail: loans::LoanDetail) -> LoanDetail {

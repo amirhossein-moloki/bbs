@@ -95,6 +95,7 @@ pub fn build_router(state: AppState) -> Router {
             "/loans/:id/share-phone",
             post(handlers::loans::share_phone).delete(handlers::loans::unshare_phone),
         )
+        .route("/loans/:id/ratings", post(handlers::loans::rate))
         .route("/payments/callback", get(handlers::payments::callback))
         .route(
             "/payments/mock/complete",
@@ -123,6 +124,19 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/cities", get(handlers::reference::cities))
         .route("/categories", get(handlers::reference::categories))
+        .route(
+            "/references/authors",
+            get(handlers::reference::suggest_authors),
+        )
+        .route(
+            "/references/translators",
+            get(handlers::reference::suggest_translators),
+        )
+        .route(
+            "/references/publishers",
+            get(handlers::reference::suggest_publishers),
+        )
+        .route("/references/works", get(handlers::reference::suggest_works))
         .route(
             "/settings/public",
             get(handlers::reference::settings_public),

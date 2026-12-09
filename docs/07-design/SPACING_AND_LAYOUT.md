@@ -102,7 +102,7 @@ bottom tab bar. Public pages use `py-12` (mobile) / `py-16` (desktop).
 | `shadow-card` | `0 1px 2px rgb(35 33 28 / .06)` | Cards at rest |
 | `shadow-modal` | `0 8px 24px rgb(35 33 28 / .08)` | Modals, sheets, dropdowns, toasts |
 
-Elevation is quiet: cards sit on paper with a hairline border and the tiny card shadow.
+Elevation is quiet: cards sit on the neutral paper ground with a hairline border and the tiny card shadow.
 Modals are the only strong overlay, paired with `--overlay` backdrop.
 
 ## 8. Z-Index Scale

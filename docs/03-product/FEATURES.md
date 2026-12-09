@@ -59,9 +59,15 @@ deactivation blocked.
 ## F-03 Book listing — P0
 
 **Purpose:** Publish a physical copy for lending.
-**Fields:** title (1–200), author (1–120), category_id (seeded), condition enum
+**Fields:** title (1–200), author (1–120), translator (optional, ≤120), publisher
+(optional, ≤120), isbn (optional, validated ISBN-13; ISBN-10 accepted and converted),
+category_id (seeded), condition enum
 (`new|good|fair|damaged`), city_id, description (≤1000), estimated_value_irr (optional,
 1,000–500,000,000), duration_days ∈ {15,30}, images (1–3).
+**Catalog suggestions (ADR-033):** while typing title/author/translator/publisher the
+form offers optional suggestions from the in-system catalog (`/references/*`), which
+grows organically from listed books; selecting is never required — any free text is
+accepted, so members can list books that exist nowhere in the catalog.
 **Flow:** POST `/books` → status `active`; images uploaded via multipart or presigned flow
 (implementation detail) and validated by magic bytes, ≤5MB, JPEG/PNG/WebP; one marked
 `is_cover`.
@@ -88,8 +94,8 @@ deactivation blocked.
   loan is active? No — exclude books with non-terminal loans from availability results;
   detail page still loads with "currently borrowed" state).
 - Default city: Tehran; if omitted, returns all active cities (MVP: Tehran only).
-- Title/author match: normalize Persian (ي→ی، ك→ک، remove diacritics, casefold), trigram
-  index; pagination 20/page, max 50.
+- Title/author/translator/publisher match: normalize Persian (ي→ی، ك→ک، remove
+  diacritics, casefold), trigram index; pagination 20/page, max 50.
 - Empty query + filters = category browse; sort newest by `created_at`.
 - Response includes: id, title, author, cover thumb URL, condition, city, owner display
   name, stats snippet, created_at.

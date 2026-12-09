@@ -74,7 +74,8 @@ No keyboard trap may exist. Modals must not steal focus on page load.
 - UI components and graphical objects: ≥3:1 against adjacent colors.
 - Borders used to delineate inputs are `--border`; because its ratio to white is below
   3:1, inputs additionally rely on a filled `surface` background and visible label —
-  never a bare hairline. Focus/error states use ≥3:1 colors.
+  never a bare hairline. Where a boundary must self-identify (no other cue), use
+  `--border-strong` (`#829287`, ≥3:1). Focus/error states use ≥3:1 colors.
 - Links inside body text are underlined (not color-only).
 - Status is never color-only: badge = soft background + icon + Persian label; timeline
   dots include icon/aria text.
