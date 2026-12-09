@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AppError, errorPayload } from "@/lib/errors";
+import { isMockMode } from "@/lib/server/api";
 import type { DbAdmin } from "@/server/mock/db";
 import {
   ACCESS_COOKIE,
@@ -80,6 +81,7 @@ import {
   adjustLedger,
   can,
   claimDispute,
+  createAdminAccount,
   decideDispute,
   exportLedgerCsv,
   forceCancelLoan,
@@ -90,6 +92,7 @@ import {
   getDashboard,
   getSettings,
   getUserDetail,
+  listAdminAccounts,
   listAdminBooks,
   listAdminDisputes,
   listAdminLoans,
@@ -100,6 +103,7 @@ import {
   markDisputePayout,
   setBookHidden,
   setUserSuspended,
+  updateAdminAccount,
   updateSettings,
 } from "@/server/mock/admin";
 
@@ -186,6 +190,28 @@ async function parseBody(req: NextRequest): Promise<Record<string, unknown>> {
   }
 }
 
+const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+async function parseImageUpload(
+  req: NextRequest,
+  errorCode: "PROFILE_002" | "BOOK_002",
+): Promise<{ dataUrl: string; isMultipart: boolean }> {
+  const contentType = req.headers.get("content-type") ?? "";
+  if (contentType.includes("multipart/form-data")) {
+    const form = await req.formData().catch(() => null);
+    const entry = form?.get("file");
+    if (!(entry instanceof File)) throw new AppError(errorCode);
+    if (!ALLOWED_IMAGE_MIME.has(entry.type) || entry.size <= 0 || entry.size > MAX_IMAGE_BYTES) {
+      throw new AppError(errorCode);
+    }
+    const base64 = Buffer.from(await entry.arrayBuffer()).toString("base64");
+    return { dataUrl: `data:${entry.type};base64,${base64}`, isMultipart: true };
+  }
+  const body = await parseBody(req);
+  return { dataUrl: str(body.image), isMultipart: false };
+}
+
 function str(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -203,6 +229,7 @@ async function resolveAdminFromApi(req: NextRequest, adminAt: string | undefined
   if (adminAt) {
     const mockAdmin = resolveAdminSession(adminAt);
     if (mockAdmin) return mockAdmin;
+    if (isMockMode()) throw new AppError("AUTH_007");
     const base = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8080";
     const res = await fetch(`${base}/api/v1/admin/me`, {
       headers: {
@@ -352,8 +379,15 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
         );
       }
       if (path[1] === "avatar" && method === "POST") {
-        const body = await parseBody(req);
-        return respond(uploadAvatar(user, str(body.image)), requestId);
+        const { dataUrl } = await parseImageUpload(req, "PROFILE_002");
+        return respond(uploadAvatar(user, dataUrl), requestId);
+      }
+      if (path[1] === "books" && method === "GET") {
+        const q = queryOf(req);
+        return respond(
+          listMyBooks(user, { status: q.status, q: q.q, page: num(q.page), limit: num(q.limit) }),
+          requestId,
+        );
       }
       if (path[1] === "requests" && method === "GET") {
         return respond(listRequests(user, { ...queryOf(req), direction: "outgoing" }), requestId);
@@ -379,6 +413,25 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
       }
       if (path[1] === "notifications" && path[3] === "read" && method === "POST") {
         markNotificationRead(user, path[2]);
+        return respond({ ok: true }, requestId);
+      }
+    }
+
+    // ---------- notifications ----------
+    if (path[0] === "notifications") {
+      const user = requireUserSession(at);
+      if (path.length === 1 && method === "GET") {
+        return respond(listNotifications(user, queryOf(req)), requestId);
+      }
+      if (path.length === 2 && path[1] === "unread-count" && method === "GET") {
+        return respond({ count: unreadCount(user) }, requestId);
+      }
+      if (path.length === 2 && path[1] === "read-all" && method === "POST") {
+        markAllNotificationsRead(user);
+        return respond({ ok: true }, requestId);
+      }
+      if (path.length === 3 && path[2] === "read" && method === "POST") {
+        markNotificationRead(user, path[1]);
         return respond({ ok: true }, requestId);
       }
     }
@@ -421,6 +474,12 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
       if (path.length === 2 && method === "PATCH") {
         const user = requireUserSession(at);
         const body = await parseBody(req);
+        if (typeof body.status === "string" && Object.keys(body).length === 1) {
+          if (body.status !== "active" && body.status !== "paused") {
+            throw new AppError("VALIDATION_001");
+          }
+          return respond(setBookStatus(user, path[1], body.status), requestId);
+        }
         return respond(updateBook(user, path[1], body), requestId);
       }
       if (path.length === 2 && method === "DELETE") {
@@ -430,8 +489,13 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
       }
       if (path.length === 3 && path[2] === "images" && method === "POST") {
         const user = requireUserSession(at);
-        const body = await parseBody(req);
-        return respond(addBookImage(user, path[1], str(body.image)), requestId);
+        const { dataUrl, isMultipart } = await parseImageUpload(req, "BOOK_002");
+        const detail = addBookImage(user, path[1], dataUrl);
+        return respond(
+          isMultipart ? detail.images[detail.images.length - 1] : detail,
+          requestId,
+          isMultipart ? 201 : 200,
+        );
       }
       if (path.length === 4 && path[2] === "images" && method === "DELETE") {
         const user = requireUserSession(at);
@@ -460,7 +524,10 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
     }
     if (path[0] === "requests" && path.length === 3 && method === "POST") {
       const user = requireUserSession(at);
-      if (path[2] === "accept") return respond(acceptRequest(user, path[1]), requestId);
+      if (path[2] === "accept") {
+        const loan = acceptRequest(user, path[1]);
+        return respond({ ...loan, loan_id: loan.id }, requestId);
+      }
       if (path[2] === "reject") return respond(rejectRequest(user, path[1]), requestId);
       if (path[2] === "cancel") return respond(cancelRequest(user, path[1]), requestId);
     }
@@ -491,7 +558,11 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
       if (path.length === 3 && path[2] === "renew" && method === "POST") {
         return respond(requestRenewal(user, loanId), requestId);
       }
-      if (path.length === 4 && path[2] === "renewal" && method === "POST") {
+      if (
+        path.length === 4 &&
+        (path[2] === "renew" || path[2] === "renewal") &&
+        method === "POST"
+      ) {
         if (path[3] === "approve") return respond(decideRenewal(user, loanId, true), requestId);
         if (path[3] === "reject") return respond(decideRenewal(user, loanId, false), requestId);
       }
@@ -530,8 +601,12 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
       if (path[1] === "mock" && path[2] === "complete" && method === "POST") {
         if (process.env.BSS_DISABLE_MOCK_PAYMENTS === "1") throw new AppError("PAY_003");
         const body = await parseBody(req);
+        const result = simulatePayment(str(body.payment_id), body.success === true);
         return respond(
-          simulatePayment(str(body.payment_id), body.success === true),
+          {
+            ...result,
+            redirect_url: `/payment/result?status=${result.status === "paid" ? "paid" : "failed"}&loan=${result.loan_id}`,
+          },
           requestId,
         );
       }
@@ -590,6 +665,50 @@ async function handle(req: NextRequest, ctx: RouteContext): Promise<NextResponse
     // ---------- admin ----------
     if (path[0] === "admin") {
       const admin = await resolveAdminFromApi(req, adminAt);
+      if (path.length === 2 && path[1] === "me" && method === "GET") {
+        return respond(getAdminMe(admin), requestId);
+      }
+      if (path[1] === "admins") {
+        if (path.length === 2 && method === "GET") {
+          const q = queryOf(req);
+          return respond(
+            listAdminAccounts(admin, {
+              q: q.q,
+              role: q.role,
+              is_active: q.is_active,
+              page: num(q.page),
+              limit: num(q.limit),
+            }),
+            requestId,
+          );
+        }
+        if (path.length === 2 && method === "POST") {
+          const body = await parseBody(req);
+          return respond(
+            createAdminAccount(admin, {
+              user_id: typeof body.user_id === "string" ? body.user_id : undefined,
+              phone: typeof body.phone === "string" ? body.phone : undefined,
+              name: str(body.name),
+              role: str(body.role),
+              reason: typeof body.reason === "string" ? body.reason : undefined,
+            }),
+            requestId,
+            201,
+          );
+        }
+        if (path.length === 3 && method === "PATCH") {
+          const body = await parseBody(req);
+          return respond(
+            updateAdminAccount(admin, path[2], {
+              name: typeof body.name === "string" ? body.name : undefined,
+              role: typeof body.role === "string" ? body.role : undefined,
+              is_active: typeof body.is_active === "boolean" ? body.is_active : undefined,
+              reason: typeof body.reason === "string" ? body.reason : undefined,
+            }),
+            requestId,
+          );
+        }
+      }
       if (path[1] === "dashboard" && method === "GET") {
         return respond(getDashboard(admin), requestId);
       }

@@ -173,7 +173,7 @@ export function verifyOtp(
 
   if (purpose === "admin_login") {
     const admin = store.admins.find((a) => a.phone === challenge.phone);
-    if (!admin) throw new AppError("AUTH_008");
+    if (!admin || admin.is_active === false) throw new AppError("AUTH_008");
     const tokens = createAdminSession(store, admin.id);
     store.audit.unshift({
       id: newId("a"),
@@ -291,6 +291,10 @@ export function logoutSession(accessToken: string | undefined): void {
   }
 }
 
+function isActiveAdmin(admin: DbAdmin | undefined): admin is DbAdmin {
+  return Boolean(admin && admin.is_active !== false);
+}
+
 export function resolveAdminSession(accessToken: string | undefined): DbAdmin | null {
   if (!accessToken) return null;
   const store = db();
@@ -298,7 +302,8 @@ export function resolveAdminSession(accessToken: string | undefined): DbAdmin | 
     (s) => s.access_token === accessToken && !s.revoked_at,
   );
   if (!session || session.access_expires_at <= Date.now()) return null;
-  return store.admins.find((a) => a.id === session.admin_id) ?? null;
+  const admin = store.admins.find((a) => a.id === session.admin_id);
+  return isActiveAdmin(admin) ? admin : null;
 }
 
 export function requireAdminSession(accessToken: string | undefined): DbAdmin {
@@ -309,7 +314,7 @@ export function requireAdminSession(accessToken: string | undefined): DbAdmin {
   );
   if (!session || session.access_expires_at <= Date.now()) throw new AppError("AUTH_007");
   const admin = store.admins.find((a) => a.id === session.admin_id);
-  if (!admin) throw new AppError("AUTH_007");
+  if (!isActiveAdmin(admin)) throw new AppError("AUTH_007");
   return admin;
 }
 
@@ -324,7 +329,7 @@ export function refreshAdminSession(refreshToken: string | undefined): {
     throw new AppError("AUTH_007");
   }
   const admin = store.admins.find((a) => a.id === session.admin_id);
-  if (!admin) throw new AppError("AUTH_007");
+  if (!isActiveAdmin(admin)) throw new AppError("AUTH_007");
   const tokens: TokenPair = { access: token(), refresh: token() };
   session.previous_refresh_tokens = [
     ...(session.previous_refresh_tokens ?? []),
@@ -350,6 +355,15 @@ export function revokeAllUserSessions(userId: string, reason: string): void {
     if (session.user_id === userId && !session.revoked_at) {
       session.revoked_at = nowIso();
       session.revoked_reason = reason;
+    }
+  }
+}
+
+export function revokeAllAdminSessions(adminId: string): void {
+  const store = db();
+  for (const session of store.adminSessions) {
+    if (session.admin_id === adminId && !session.revoked_at) {
+      session.revoked_at = nowIso();
     }
   }
 }

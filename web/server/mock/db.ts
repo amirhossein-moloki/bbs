@@ -45,6 +45,8 @@ export interface DbAdmin {
   name: string;
   phone: string;
   role: AdminRole;
+  is_active?: boolean;
+  created_at?: string;
 }
 
 export interface DbBookImage {
@@ -478,9 +480,9 @@ function seedDb(): Db {
   ];
 
   const admins: DbAdmin[] = [
-    { id: admin, name: "مدیر سامانه", phone: "09120000001", role: "admin" },
-    { id: support, name: "پشتیبانی", phone: "09120000002", role: "support" },
-    { id: reviewer, name: "کارشناس اختلاف", phone: "09120000003", role: "dispute_reviewer" },
+    { id: admin, name: "مدیر سامانه", phone: "09120000001", role: "admin", is_active: true, created_at: ago(180) },
+    { id: support, name: "پشتیبانی", phone: "09120000002", role: "support", is_active: true, created_at: ago(150) },
+    { id: reviewer, name: "کارشناس اختلاف", phone: "09120000003", role: "dispute_reviewer", is_active: true, created_at: ago(120) },
   ];
 
   const titles: Array<{

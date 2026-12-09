@@ -1,4 +1,17 @@
-import { apiServer } from "@/lib/server/api";
+import { cookies } from "next/headers";
+import { AppError } from "@/lib/errors";
+import { apiServer, isMockMode, ServerApiError } from "@/lib/server/api";
+import {
+  ACCESS_COOKIE,
+  ADMIN_ACCESS_COOKIE,
+  requireAdminSession,
+  requireUserSession,
+  resolveUserSession,
+} from "@/server/mock/auth";
+import * as mockAdmin from "@/server/mock/admin";
+import * as mockCatalog from "@/server/mock/catalog";
+import * as mockLending from "@/server/mock/lending";
+import * as mockSocial from "@/server/mock/social";
 import type {
   AdminAccount,
   AdminAccountSummary,
@@ -463,11 +476,43 @@ function toMessage(item: ApiMessage, viewerId: string | null): Message {
   };
 }
 
+async function fromMock<T>(fn: () => T | Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw new ServerApiError(error.status, error.code, error.message);
+    }
+    throw error;
+  }
+}
+
+async function mockViewerOrNull() {
+  try {
+    const at = (await cookies()).get(ACCESS_COOKIE)?.value;
+    return resolveUserSession(at);
+  } catch {
+    return null;
+  }
+}
+
+async function requireMockViewer() {
+  const at = (await cookies()).get(ACCESS_COOKIE)?.value;
+  return requireUserSession(at);
+}
+
+async function requireMockAdmin() {
+  const adminAt = (await cookies()).get(ADMIN_ACCESS_COOKIE)?.value;
+  return requireAdminSession(adminAt);
+}
+
 export async function listCities(): Promise<City[]> {
+  if (isMockMode()) return fromMock(() => mockCatalog.listCities());
   return (await apiServer<ApiList<ApiCity>>("/cities")).data;
 }
 
 export async function listCategories(): Promise<Category[]> {
+  if (isMockMode()) return fromMock(() => mockCatalog.listCategories());
   return (await apiServer<ApiList<Category>>("/categories")).data;
 }
 
@@ -481,10 +526,12 @@ export async function getPublicSettings(): Promise<{
   max_book_images: number;
   max_active_listings: number;
 }> {
+  if (isMockMode()) return fromMock(() => mockCatalog.getPublicSettings());
   return apiServer("/settings/public");
 }
 
 export async function getMe(): Promise<UserMe> {
+  if (isMockMode()) return fromMock(async () => mockCatalog.getMe(await requireMockViewer()));
   const me = await apiServer<Omit<UserMe, "city"> & { city: ApiCity | null }>("/me");
   return { ...me, city: me.city ?? UNKNOWN_CITY };
 }
@@ -499,6 +546,7 @@ export async function listPublicBooks(bookQuery: {
   page?: number;
   limit?: number;
 }): Promise<Paginated<BookCardItem>> {
+  if (isMockMode()) return fromMock(() => mockCatalog.listPublicBooks(bookQuery));
   const result = await apiServer<ApiPage<ApiBookCard>>(
     `/books${query({
       q: bookQuery.q,
@@ -518,6 +566,11 @@ export async function listMyBooks(
   status: BookStatus,
   limit = 50,
 ): Promise<Paginated<BookCardItem>> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockCatalog.listMyBooks(await requireMockViewer(), { status, limit }),
+    );
+  }
   const result = await apiServer<ApiPage<ApiMyBookCard>>(
     `/me/books${query({ status, limit })}`,
   );
@@ -525,10 +578,16 @@ export async function listMyBooks(
 }
 
 export async function getBookDetail(id: string): Promise<BookDetail> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockCatalog.getBookDetail(id, (await mockViewerOrNull())?.id ?? null),
+    );
+  }
   return toBookDetail(await apiServer<ApiBookDetail>(`/books/${id}`));
 }
 
 export async function getPublicProfile(id: string): Promise<PublicProfile> {
+  if (isMockMode()) return fromMock(() => mockCatalog.getPublicProfile(id));
   const [profile, listings] = await Promise.all([
     apiServer<ApiProfile>(`/users/${id}`),
     apiServer<ApiPage<ApiBookCard>>(
@@ -559,6 +618,11 @@ export async function listRequests(options: {
   page?: number;
   limit?: number;
 }): Promise<Paginated<RequestItem>> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockLending.listRequests(await requireMockViewer(), options),
+    );
+  }
   const path =
     options.direction === "incoming" ? "/me/incoming-requests" : "/me/requests";
   const result = await apiServer<ApiPage<ApiRequestItem>>(
@@ -568,6 +632,11 @@ export async function listRequests(options: {
 }
 
 export async function getRequestDetail(id: string): Promise<RequestDetail> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockLending.getRequestDetail(await requireMockViewer(), id),
+    );
+  }
   const item = await apiServer<ApiRequestItem>(`/requests/${id}`);
   const base = toRequestItem(item);
   let stats = emptyStats();
@@ -596,6 +665,11 @@ export async function listLoans(options: {
   page?: number;
   limit?: number;
 }): Promise<Paginated<LoanListItem>> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockLending.listLoans(await requireMockViewer(), options),
+    );
+  }
   const result = await apiServer<ApiPage<ApiLoanListItem>>(
     `/me/loans${query({
       role: options.role,
@@ -608,6 +682,11 @@ export async function listLoans(options: {
 }
 
 export async function getLoanDetail(id: string): Promise<LoanDetail> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockLending.getLoanDetail(await requireMockViewer(), id),
+    );
+  }
   const loan = await apiServer<ApiLoanDetail>(`/loans/${id}`);
   return {
     id: loan.id,
@@ -657,6 +736,11 @@ export async function getLoanDetail(id: string): Promise<LoanDetail> {
 }
 
 export async function listConversations(): Promise<ConversationListItem[]> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockSocial.listConversations(await requireMockViewer()),
+    );
+  }
   const result = await apiServer<ApiPage<ApiConversationItem>>(
     `/conversations${query({ limit: 50 })}`,
   );
@@ -683,6 +767,11 @@ export async function getConversation(
   id: string,
   viewerId: string,
 ): Promise<ConversationDetail> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockSocial.getConversation(await requireMockViewer(), id),
+    );
+  }
   const [detail, messages] = await Promise.all([
     apiServer<ApiConversationDetail>(`/conversations/${id}`),
     apiServer<ApiList<ApiMessage>>(`/conversations/${id}/messages?limit=80`),
@@ -715,6 +804,11 @@ export async function listNotifications(options: {
   page?: number;
   limit?: number;
 }): Promise<Paginated<NotificationItem>> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockSocial.listNotifications(await requireMockViewer(), options),
+    );
+  }
   const result = await apiServer<ApiPage<ApiNotification>>(
     `/notifications${query({
       unread: options.unread,
@@ -747,6 +841,9 @@ export async function listNotifications(options: {
 }
 
 export async function unreadCount(): Promise<number> {
+  if (isMockMode()) {
+    return fromMock(async () => mockSocial.unreadCount(await requireMockViewer()));
+  }
   const result = await apiServer<{ count: number }>("/notifications/unread-count");
   return result.count;
 }
@@ -778,6 +875,11 @@ export async function listAdminAccounts(options: {
   page?: number;
   limit?: number;
 }): Promise<Paginated<AdminAccount>> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockAdmin.listAdminAccounts(await requireMockAdmin(), options),
+    );
+  }
   return apiServer<Paginated<AdminAccount>>(
     `/admin/admins${query({
       q: options.q,
@@ -795,6 +897,11 @@ export async function listAdminUsers(options: {
   page?: number;
   limit?: number;
 }): Promise<Paginated<AdminUserRow>> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockAdmin.listUsers(await requireMockAdmin(), options),
+    );
+  }
   const result = await apiServer<ApiPage<ApiAdminUserRow>>(
     `/admin/users${query({
       q: options.q,
@@ -814,6 +921,11 @@ export async function listAdminUsers(options: {
 }
 
 export async function getAdminUserDetail(id: string): Promise<AdminUserDetail> {
+  if (isMockMode()) {
+    return fromMock(async () =>
+      mockAdmin.getUserDetail(await requireMockAdmin(), id),
+    );
+  }
   const detail = await apiServer<ApiAdminUserDetail>(`/admin/users/${id}`);
   return {
     ...detail,

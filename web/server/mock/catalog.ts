@@ -123,6 +123,8 @@ export function getPublicSettings(): {
   renewal_days: number;
   dispute_window_days: number;
   rating_window_days: number;
+  max_book_images: number;
+  max_active_listings: number;
 } {
   const s = db().settings;
   return {
@@ -132,6 +134,8 @@ export function getPublicSettings(): {
     renewal_days: s.renewal_days,
     dispute_window_days: s.dispute_window_days,
     rating_window_days: s.rating_window_days,
+    max_book_images: s.max_book_images,
+    max_active_listings: s.max_active_listings,
   };
 }
 

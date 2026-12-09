@@ -1,10 +1,12 @@
 import { AppError } from "@/lib/errors";
 import type {
+  AdminAccount,
   AdminDashboard,
   AdminDisputeDetail,
   AdminDisputeRow,
   AdminLoanDetail,
   AdminLoanRow,
+  AdminRole,
   AdminUserDetail,
   AdminUserRow,
   AuditEntry,
@@ -13,11 +15,12 @@ import type {
   BookStatus,
   LedgerEntry,
   LoanStatus,
+  Paginated,
   SettingsValues,
   SmsLogEntry,
 } from "@/lib/types";
 import { newId, type Db, type DbAdmin, type DbDispute, type DbLoan, type DbUser } from "./db";
-import { revokeAllUserSessions } from "./auth";
+import { normalizePhone, revokeAllAdminSessions, revokeAllUserSessions } from "./auth";
 import {
   addEvent,
   addNotification,
@@ -105,6 +108,7 @@ function audit(
 }
 
 function adminUserRow(store: Db, user: DbUser): AdminUserRow {
+  const adminAccount = store.admins.find((a) => a.phone === user.phone);
   return {
     id: user.id,
     display_name: user.display_name || "بدون نام",
@@ -115,11 +119,153 @@ function adminUserRow(store: Db, user: DbUser): AdminUserRow {
     loans_count: store.loans.filter(
       (l) => l.owner_id === user.id || l.borrower_id === user.id,
     ).length,
+    admin_account: adminAccount
+      ? {
+          id: adminAccount.id,
+          name: adminAccount.name,
+          role: adminAccount.role,
+          is_active: adminAccount.is_active !== false,
+        }
+      : null,
   };
 }
 
 export function getAdminMe(admin: DbAdmin): DbAdmin {
   return admin;
+}
+
+const VALID_ADMIN_ROLES: readonly AdminRole[] = ["admin", "support", "dispute_reviewer"];
+
+function toAdminAccount(record: DbAdmin, currentAdminId: string): AdminAccount {
+  return {
+    id: record.id,
+    name: record.name,
+    phone_masked: maskPhone(record.phone),
+    role: record.role,
+    is_active: record.is_active !== false,
+    is_self: record.id === currentAdminId,
+    created_at: record.created_at ?? nowIso(),
+  };
+}
+
+function isValidAdminRole(role: string): role is AdminRole {
+  return VALID_ADMIN_ROLES.includes(role as AdminRole);
+}
+
+/** Lists admin accounts in mock store for `/admin/admins`. */
+export function listAdminAccounts(
+  admin: DbAdmin,
+  query: { q?: string; role?: string; is_active?: string; page?: number; limit?: number },
+): Paginated<AdminAccount> {
+  requireCapability(admin, "admins");
+  const store = db();
+  const q = (query.q ?? "").trim().toLowerCase();
+  const digits = q.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+  const items = store.admins
+    .filter((a) => !query.role || query.role === "all" || a.role === query.role)
+    .filter((a) => {
+      if (!query.is_active || query.is_active === "all") return true;
+      const active = a.is_active !== false;
+      return query.is_active === "true" ? active : !active;
+    })
+    .filter(
+      (a) =>
+        !q ||
+        a.name.toLowerCase().includes(q) ||
+        a.phone.includes(digits) ||
+        a.id.toLowerCase().includes(q),
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime(),
+    )
+    .map((a) => toAdminAccount(a, admin.id));
+  return paginate(items, query.page ?? 1, query.limit ?? 20);
+}
+
+/** Creates an admin account by phone or promoted member ID in mock store. */
+export function createAdminAccount(
+  admin: DbAdmin,
+  input: { user_id?: string; phone?: string; name: string; role: string; reason?: string },
+): AdminAccount {
+  requireCapability(admin, "admins");
+  const store = db();
+  const trimmedName = input.name.trim();
+  if (trimmedName.length < 2 || trimmedName.length > 60) {
+    throw new AppError("VALIDATION_001", { field: "name" });
+  }
+  if (!isValidAdminRole(input.role)) {
+    throw new AppError("VALIDATION_001", { field: "role" });
+  }
+  let phone: string;
+  if (input.user_id) {
+    const user = findUser(store, input.user_id);
+    if (user.status === "suspended" || user.status === "deactivated") {
+      throw new AppError("CONFLICT_001");
+    }
+    phone = user.phone;
+  } else {
+    phone = normalizePhone(input.phone ?? "");
+  }
+  if (store.admins.some((a) => a.phone === phone)) {
+    throw new AppError("CONFLICT_001");
+  }
+  const created: DbAdmin = {
+    id: newId("adm"),
+    name: trimmedName,
+    phone,
+    role: input.role,
+    is_active: true,
+    created_at: nowIso(),
+  };
+  store.admins.push(created);
+  audit(store, admin, "admin_create", created.id, null, `${created.role}:true`);
+  return toAdminAccount(created, admin.id);
+}
+
+/** Updates an admin account's name, role, or activation state with safety guards. */
+export function updateAdminAccount(
+  admin: DbAdmin,
+  targetId: string,
+  input: { name?: string; role?: string; is_active?: boolean; reason?: string },
+): AdminAccount {
+  requireCapability(admin, "admins");
+  const store = db();
+  const target = store.admins.find((a) => a.id === targetId);
+  if (!target) throw new AppError("NOT_FOUND_001");
+
+  const nextName = input.name !== undefined ? input.name.trim() : target.name;
+  if (nextName.length < 2 || nextName.length > 60) {
+    throw new AppError("VALIDATION_001", { field: "name" });
+  }
+  const nextRole = input.role ?? target.role;
+  if (!isValidAdminRole(nextRole)) {
+    throw new AppError("VALIDATION_001", { field: "role" });
+  }
+  const prevActive = target.is_active !== false;
+  const nextActive = input.is_active !== undefined ? input.is_active : prevActive;
+
+  if (target.id === admin.id && (!nextActive || nextRole !== target.role)) {
+    throw new AppError("CONFLICT_001");
+  }
+  const wasRootAdmin = target.role === "admin" && prevActive;
+  const staysRootAdmin = nextRole === "admin" && nextActive;
+  if (wasRootAdmin && !staysRootAdmin) {
+    const otherActiveAdmins = store.admins.some(
+      (a) => a.id !== target.id && a.role === "admin" && a.is_active !== false,
+    );
+    if (!otherActiveAdmins) throw new AppError("CONFLICT_001");
+  }
+
+  const before = `${target.role}:${prevActive}`;
+  target.name = nextName;
+  target.role = nextRole;
+  target.is_active = nextActive;
+  if (nextRole !== before.split(":")[0] || !nextActive) {
+    revokeAllAdminSessions(target.id);
+  }
+  audit(store, admin, "admin_update", target.id, before, `${target.role}:${nextActive}`);
+  return toAdminAccount(target, admin.id);
 }
 
 export function getDashboard(admin: DbAdmin): AdminDashboard {

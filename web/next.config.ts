@@ -1,7 +1,5 @@
 import type { NextConfig } from "next";
 
-const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8080";
-
 const switched = [
   "/api/v1/auth/:path*",
   "/api/v1/me",
@@ -41,6 +39,10 @@ const switched = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async rewrites() {
+    if (process.env.BSS_API_MODE?.trim().toLowerCase() === "mock") {
+      return { beforeFiles: [], afterFiles: [], fallback: [] };
+    }
+    const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8080";
     return {
       beforeFiles: switched.map((source) => ({
         source,

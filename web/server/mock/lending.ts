@@ -445,7 +445,7 @@ function actionsFor(store: Db, loan: DbLoan, userId: string): LoanActionKey[] {
         actions.push("confirm_handover");
       }
     }
-    actions.push("cancel");
+    actions.push("share_phone", "cancel");
   } else if (loan.status === "active") {
     if (role === "borrower") {
       const code = loan.codes.return;
@@ -512,6 +512,8 @@ export function toLoanDetail(store: Db, loan: DbLoan, viewerId: string): LoanDet
       ? { id: dispute.id, status: dispute.status, type: dispute.type }
       : null,
     can_create_dispute: canCreateDispute(store, loan),
+    conversation_id:
+      store.requests.find((r) => r.id === loan.request_id)?.conversation_id ?? null,
     next_action: nextActionLabel(store, loan, role),
     created_at: loan.created_at,
   };
@@ -651,6 +653,7 @@ export function cancelLoan(user: DbUser, loanId: string, reason: string): LoanDe
   loan.cancelled_by = user.id;
   loan.cancel_reason = reason.trim() || null;
   if (wasPaid && payment) {
+    payment.status = "refunded";
     loan.refund_status = "refunded";
     loan.refunded_at = nowIso();
     store.ledger.push(
@@ -891,7 +894,7 @@ export function setPhoneShare(
   user: DbUser,
   loanId: string,
   shared: boolean,
-): { my_phone_shared: boolean; counterparty_phone: string | null } {
+): { shared: boolean; my_phone_shared: boolean; counterparty_phone: string | null } {
   const store = db();
   const loan = findLoan(store, loanId);
   if (!isParticipant(loan, user.id)) throw new AppError("NOT_FOUND_001");
@@ -910,6 +913,7 @@ export function setPhoneShare(
     user.id,
   );
   return {
+    shared,
     my_phone_shared: shared,
     counterparty_phone: ids.has(other.id) ? other.phone : null,
   };

@@ -1,6 +1,16 @@
 import { cookies, headers } from "next/headers";
 
-const base = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8080";
+export type ApiMode = "api" | "mock";
+
+/** Returns the active frontend data source mode from `BSS_API_MODE`. */
+export function apiMode(): ApiMode {
+  return process.env.BSS_API_MODE?.trim().toLowerCase() === "mock" ? "mock" : "api";
+}
+
+/** Convenience helper checking whether standalone Next mock mode is enabled. */
+export function isMockMode(): boolean {
+  return apiMode() === "mock";
+}
 
 export class ServerApiError extends Error {
   status: number;
@@ -15,6 +25,7 @@ export class ServerApiError extends Error {
 }
 
 export async function apiServer<T>(path: string): Promise<T> {
+  const base = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8080";
   const [jar, incoming] = await Promise.all([cookies(), headers()]);
   const cookie = jar
     .getAll()
