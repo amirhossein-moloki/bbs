@@ -365,8 +365,25 @@ Admin records payout afterwards via ledger endpoint.
 
 ## 11. OpenAPI
 
-Implementers should maintain `docs/06-api/openapi.yaml` generated from code annotations
-(utoipa) once backend scaffolding exists; this document is the normative contract until then.
+The machine-readable contract is `docs/06-api/openapi.yaml` (OpenAPI 3.0.3, maintained by
+hand until utoipa annotation generation is introduced). It is embedded into the API binary
+at compile time and served by the running server:
+
+- `GET /api/v1/openapi.yaml` and `GET /api/v1/openapi.yml` — the spec
+  (`application/yaml`).
+- `GET /api/v1/docs` — Swagger UI (vendored offline under `api/static/swagger-ui/`,
+  also reachable through the Next.js proxy at `http://localhost:3000/api/v1/docs`).
+
+Swagger UI sends `X-Requested-With: XMLHttpRequest` on every non-GET request, so mutations
+pass the CSRF middleware. Cookie auth uses the same origin, so sign in through the web app
+first and then use "Try it out". Validate edits with:
+
+```
+npx --yes @redocly/cli@1.34.5 lint docs/06-api/openapi.yaml
+```
+
+This document remains the normative contract when the two disagree; update both in the
+same change.
 
 ## 12. Sandbox mock implementation (frontend, 2026-12-08)
 

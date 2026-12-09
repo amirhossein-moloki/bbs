@@ -14,6 +14,7 @@ const switched = [
   "/api/v1/cities",
   "/api/v1/categories",
   "/api/v1/settings/public",
+  "/api/v1/references/:path*",
   "/api/v1/books",
   "/api/v1/books/:path*",
   "/api/v1/requests/:path*",
@@ -25,6 +26,10 @@ const switched = [
   "/api/v1/notifications",
   "/api/v1/notifications/:path*",
   "/api/v1/users/:path*",
+  "/api/v1/openapi.yaml",
+  "/api/v1/openapi.yml",
+  "/api/v1/docs",
+  "/api/v1/docs/:path*",
 ];
 
 const nextConfig: NextConfig = {

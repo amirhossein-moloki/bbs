@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BSS API — Swagger UI</title>
+    <link rel="stylesheet" href="/api/v1/docs/swagger-ui.css" />
+    <link rel="icon" href="/api/v1/docs/favicon-32x32.png" sizes="32x32" />
+    <link rel="icon" href="/api/v1/docs/favicon-16x16.png" sizes="16x16" />
+    <style>
+      body {
+        margin: 0;
+        background: #fafafa;
+      }
+      .bss-banner {
+        padding: 10px 20px;
+        font: 13px/1.5 system-ui, -apple-system, Segoe UI, sans-serif;
+        color: #3f3f46;
+        background: #f4f4f5;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      .bss-banner strong {
+        color: #18181b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bss-banner">
+      <strong>BSS API</strong> — OpenAPI 3.0 contract for the running Rust API.
+      Mutations send <code>X-Requested-With: XMLHttpRequest</code> automatically.
+      Sign in through the web app first so the <code>bss_at</code> cookie is present.
+    </div>
+    <div id="swagger-ui"></div>
+    <script src="/api/v1/docs/swagger-ui-bundle.js" charset="utf-8"></script>
+    <script>
+      window.ui = SwaggerUIBundle({
+        url: "/api/v1/openapi.yaml",
+        dom_id: "#swagger-ui",
+        deepLinking: true,
+        persistAuthorization: true,
+        withCredentials: true,
+        tryItOutEnabled: true,
+        displayRequestDuration: true,
+        presets: [SwaggerUIBundle.presets.apis],
+        layout: "BaseLayout",
+        requestInterceptor: function (request) {
+          var method = (request.method || "GET").toUpperCase();
+          if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+            request.headers["X-Requested-With"] = "XMLHttpRequest";
+          }
+          return request;
+        },
+      });
+    </script>
+  </body>
+</html>

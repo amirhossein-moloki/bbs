@@ -29,6 +29,45 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 
 ## Session Log
 
+### 2026-12-09 — OpenAPI spec + Swagger UI served by the API
+- Added the canonical OpenAPI 3.0.3 contract at `docs/06-api/openapi.yaml` (57 paths,
+  62 operations, 51 schemas) covering every implemented endpoint; admin business APIs
+  and member disputes are explicitly out of scope. Redocly lint is clean except five
+  expected warnings (redirect callback, WS 101, probes).
+- Embedded the spec into the Rust binary (`include_str!`) and served it at
+  `GET /api/v1/openapi.yaml` and `/api/v1/openapi.yml` (`application/yaml`).
+- Vendored Swagger UI 5.36.0 offline under `api/static/swagger-ui/` and served it at
+  `GET /api/v1/docs`; the page adds `X-Requested-With` on mutations and the spec URL is
+  absolute so the no-trailing-slash redirect cannot break assets.
+- Added Next rewrites for `/api/v1/docs(/:path*)` and `/api/v1/openapi.y(a)ml`, so
+  `http://localhost:3000/api/v1/docs` works same-origin with cookie auth.
+- Verified in the in-app browser: all tags/paths/schemas render; "Try it out" on
+  `GET /api/v1/cities` returned 200 in ~100 ms with real seeded data. Backend
+  `cargo fmt --check`/`clippy -D warnings` and frontend lint/typecheck clean.
+
+### 2026-12-09 — Frontend↔API integration audit and fixes
+- Audited the live path browser → Next rewrite → Rust API with both servers running
+  against the dev Postgres. Confirmed OTP login, refresh, `/me`, books/detail,
+  requests, loans, conversations, notifications, settings, and references are served by
+  the Rust API through `next.config.ts` rewrites (the catch-all route handler is only
+  reached for unlisted paths).
+- Fixed three integration defects:
+  - added `/api/v1/references/:path*` to the rewrites so author/translator/publisher
+    autocomplete uses the seeded catalog instead of mock suggestions;
+  - corrected renewal approval/rejection call from `/renewal/{approve|reject}` to the
+    documented `/renew/{approve|reject}`;
+  - mock gateway now follows the returned callback URL, so payment no longer stays
+    `awaiting_payment` after confirmation.
+- Verified a full lifecycle through the Next proxy and browser: OTP login (SKIP_OTP
+  local-only), mock payment (fund 150,000 / platform 50,000 IRR ledger split), handover
+  code, return code, completion, and rating (201).
+- Gate: `npm run lint`, `npm run typecheck`, `npm run test` (43 passing), `npm run build`.
+- Remaining not connected by design: admin panel and disputes run on the in-memory mock
+  (`/api/v1/admin/*`, `/api/v1/disputes/*` are not rewritten; pages import
+  `@/server/mock/*`); backend admin business APIs and disputes (T-040, T-045) are todo.
+- Chat uses REST polling unless `NEXT_PUBLIC_CHAT_WS_URL` is set; rewrites do not proxy
+  WebSocket upgrades, so that variable must point at the API origin.
+
 ### 2026-12-09 — Real Persian reference lists for authors, translators, publishers
 - User request: seed Persian author/publisher/translator lists using only real data.
 - Data: 2,564 authors and 824 translators from Wikidata (Iranian citizenship, Persian

@@ -1,0 +1,1857 @@
+openapi: 3.0.3
+info:
+  title: BSS — کتابخانهٔ آرام API
+  version: 0.1.0
+  description: |
+    Contract for the BSS book-lending marketplace API (Rust/Axum + PostgreSQL).
+
+    - Base path: `/api/v1` (health checks are at the server root).
+    - All responses are JSON except the payment callback redirect and uploaded files.
+    - Money is integer IRR (`*_irr`); the UI divides by 10 for Toman.
+    - Auth uses HttpOnly cookies: members `bss_at` / `bss_rt`, admins `bss_aa` / `bss_ar`.
+    - Mutations require `X-Requested-With: XMLHttpRequest` and a same-origin
+      `Origin`/`Referer`. Swagger UI adds the header automatically.
+    - Errors follow `{ "error": { "code", "message", "details?", "request_id" } }`.
+
+    Admin business endpoints (users/books/loans/disputes/ledgers/settings) and member
+    disputes are not implemented yet and are intentionally absent from this contract.
+  contact:
+    name: BSS
+  license:
+    name: Proprietary
+    url: http://localhost:3000
+servers:
+  - url: /
+    description: Same origin (API directly or through the Next.js proxy)
+tags:
+  - name: Auth
+    description: Member OTP login, refresh, logout.
+  - name: Profile
+    description: Current member profile and public member profiles.
+  - name: Reference
+    description: Cities, categories, public settings, and catalog suggestions.
+  - name: Books
+    description: Listings, images, and my books.
+  - name: Requests
+    description: Borrow request lifecycle.
+  - name: Loans
+    description: Custody lifecycle, codes, renewal, phone sharing, ratings.
+  - name: Payments
+    description: Participation-fee payment session and mock/Zibal callback.
+  - name: Chat
+    description: Conversations, messages, reports, and the WebSocket channel.
+  - name: Notifications
+    description: In-app notifications.
+  - name: Admin Auth
+    description: Employee OTP login (admin business APIs are not implemented yet).
+  - name: Ops
+    description: Liveness and readiness.
+security: []
+paths:
+  /api/v1/auth/otp/request:
+    post:
+      tags: [Auth]
+      operationId: requestOtp
+      summary: Request a login OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+                  example: "09123456789"
+      responses:
+        "200":
+          description: OTP challenge created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge_id: { type: string, format: uuid }
+                  expires_in: { type: integer, example: 120 }
+                  resend_after: { type: integer, example: 60 }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/auth/otp/verify:
+    post:
+      tags: [Auth]
+      operationId: verifyOtp
+      summary: Verify the OTP and create a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_id, code]
+              properties:
+                challenge_id: { type: string, format: uuid }
+                code: { type: string, example: "123456" }
+      responses:
+        "200":
+          description: Sets `bss_at` and `bss_rt` cookies.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/Me" }
+                  onboarded: { type: boolean }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+        "410":
+          description: Challenge expired, locked, or exhausted.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshSession
+      summary: Rotate the refresh token and cookies
+      responses:
+        "200":
+          description: New cookies issued.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke the current session
+      responses:
+        "204": { description: Session revoked and cookies cleared. }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+  /api/v1/me:
+    get:
+      tags: [Profile]
+      operationId: getMe
+      summary: Get the current member profile
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: Current member.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    patch:
+      tags: [Profile]
+      operationId: updateMe
+      summary: Update display name, city, or bio
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name: { type: string, maxLength: 40 }
+                city_id: { type: integer }
+                bio:
+                  type: string
+                  nullable: true
+                  maxLength: 300
+      responses:
+        "200":
+          description: Updated profile.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+  /api/v1/me/avatar:
+    post:
+      tags: [Profile]
+      operationId: uploadAvatar
+      summary: Upload or replace the avatar
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Public avatar URL.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avatar_url: { type: string, format: uri }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+  /api/v1/users/{id}:
+    get:
+      tags: [Profile]
+      operationId: getPublicProfile
+      summary: Get a public member profile
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Public profile without phone.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicProfile" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/cities:
+    get:
+      tags: [Reference]
+      operationId: listCities
+      summary: List cities
+      responses:
+        "200":
+          description: Cities.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/City" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/categories:
+    get:
+      tags: [Reference]
+      operationId: listCategories
+      summary: List categories
+      responses:
+        "200":
+          description: Categories.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Category" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/settings/public:
+    get:
+      tags: [Reference]
+      operationId: getPublicSettings
+      summary: Public display settings
+      responses:
+        "200":
+          description: Public settings only; no finance internals.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicSettings" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/references/works:
+    get:
+      tags: [Reference]
+      operationId: suggestWorks
+      summary: Suggest catalog works
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ReferenceQuery" }
+      responses:
+        "200":
+          description: Up to 8 matches (empty array when nothing matches).
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/WorkSuggestion" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/references/authors:
+    get:
+      tags: [Reference]
+      operationId: suggestAuthors
+      summary: Suggest catalog authors
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ReferenceQuery" }
+      responses:
+        "200":
+          description: Up to 8 matches.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/NameSuggestion" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/references/translators:
+    get:
+      tags: [Reference]
+      operationId: suggestTranslators
+      summary: Suggest catalog translators
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ReferenceQuery" }
+      responses:
+        "200":
+          description: Up to 8 matches.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/NameSuggestion" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/references/publishers:
+    get:
+      tags: [Reference]
+      operationId: suggestPublishers
+      summary: Suggest catalog publishers
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ReferenceQuery" }
+      responses:
+        "200":
+          description: Up to 8 matches.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/NameSuggestion" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/books:
+    get:
+      tags: [Books]
+      operationId: listBooks
+      summary: List active listings
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: category_id, in: query, schema: { type: integer } }
+        - { name: city_id, in: query, schema: { type: integer } }
+        - { name: owner_id, in: query, schema: { type: string, format: uuid } }
+        - { name: condition, in: query, schema: { $ref: "#/components/schemas/BookCondition" } }
+        - name: availability
+          in: query
+          schema: { type: string, enum: [available, on_loan, all], default: available }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [newest, oldest, title, duration], default: newest }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Paginated book cards.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedBooks" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    post:
+      tags: [Books]
+      operationId: createBook
+      summary: Create a listing
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BookInput" }
+      responses:
+        "201":
+          description: Created book.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookDetail" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/me/books:
+    get:
+      tags: [Books]
+      operationId: listMyBooks
+      summary: List my listings including paused/hidden/removed
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [active, paused, hidden, removed] }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Paginated own listings with status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedMyBooks" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/books/{id}:
+    get:
+      tags: [Books]
+      operationId: getBook
+      summary: Get a listing
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Full listing.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookDetail" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Books]
+      operationId: updateBook
+      summary: Update a listing (owner)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BookUpdateInput" }
+      responses:
+        "200":
+          description: Updated book.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookDetail" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/books/{id}/images:
+    post:
+      tags: [Books]
+      operationId: uploadBookImage
+      summary: Upload a listing image
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                is_cover: { type: boolean }
+      responses:
+        "201":
+          description: Created image.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookImage" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/books/{id}/images/{imageId}:
+    delete:
+      tags: [Books]
+      operationId: deleteBookImage
+      summary: Delete a listing image (must keep at least one)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Image deleted. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/books/{id}/requests:
+    post:
+      tags: [Requests]
+      operationId: createRequest
+      summary: Request to borrow a listing
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "201":
+          description: Pending borrow request and its conversation.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedRequest" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/me/requests:
+    get:
+      tags: [Requests]
+      operationId: listMyRequests
+      summary: List outgoing requests
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/RequestStatus" } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Paginated requests.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedRequests" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/me/incoming-requests:
+    get:
+      tags: [Requests]
+      operationId: listIncomingRequests
+      summary: List incoming requests for my books
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/RequestStatus" } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Paginated requests.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedRequests" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/requests/{id}:
+    get:
+      tags: [Requests]
+      operationId: getRequest
+      summary: Get a request (participants only)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Request detail.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestItem" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/requests/{id}/accept:
+    post:
+      tags: [Requests]
+      operationId: acceptRequest
+      summary: Accept a request (owner)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Loan created and payment window opened.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcceptedRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/requests/{id}/reject:
+    post:
+      tags: [Requests]
+      operationId: rejectRequest
+      summary: Reject a request (owner)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: New request status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusView" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/requests/{id}/cancel:
+    post:
+      tags: [Requests]
+      operationId: cancelRequest
+      summary: Cancel a pending request (borrower)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: New request status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusView" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/me/loans:
+    get:
+      tags: [Loans]
+      operationId: listMyLoans
+      summary: List my loans as borrower or owner
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: role, in: query, schema: { type: string, enum: [borrower, owner] } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/LoanStatus" } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Paginated loans.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedLoans" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/loans/{id}:
+    get:
+      tags: [Loans]
+      operationId: getLoan
+      summary: Get a loan (participants only)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Loan detail with server-computed actions.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoanDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/loans/{id}/payment:
+    post:
+      tags: [Payments]
+      operationId: initPayment
+      summary: Create or reuse the participation-fee payment
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Gateway redirect target and amount.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentInit" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/payments/callback:
+    get:
+      tags: [Payments]
+      operationId: paymentCallback
+      summary: Provider callback (idempotent by track id)
+      parameters:
+        - { name: trackId, in: query, required: true, schema: { type: string } }
+        - { name: success, in: query, schema: { type: string } }
+      responses:
+        "302":
+          description: Redirects to `/payment/result?status=paid|failed&loan=<id>`.
+          headers:
+            Location:
+              schema: { type: string }
+  /api/v1/payments/mock/complete:
+    post:
+      tags: [Payments]
+      operationId: completeMockPayment
+      summary: Complete a mock payment (local/test only)
+      description: Returns 404 unless `PAYMENT_PROVIDER=mock` and the app runs in `local` or `test`.
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payment_id, success]
+              properties:
+                payment_id: { type: string, format: uuid }
+                success: { type: boolean }
+      responses:
+        "200":
+          description: Callback URL the browser must follow.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  redirect_url: { type: string, format: uri }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/loans/{id}/handover/start:
+    post:
+      tags: [Loans]
+      operationId: startHandover
+      summary: Send the handover code to the borrower (owner)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Code sent; plaintext is never returned.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CodeStart" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/loans/{id}/handover/confirm:
+    post:
+      tags: [Loans]
+      operationId: confirmHandover
+      summary: Confirm handover with the code (owner)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CodeConfirmInput" }
+      responses:
+        "200":
+          description: Loan activated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandoverConfirmed" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "410":
+          description: Code expired.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  /api/v1/loans/{id}/return/start:
+    post:
+      tags: [Loans]
+      operationId: startReturn
+      summary: Send the return code to the owner (borrower)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Code sent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CodeStart" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/loans/{id}/return/confirm:
+    post:
+      tags: [Loans]
+      operationId: confirmReturn
+      summary: Confirm return with the code (borrower)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CodeConfirmInput" }
+      responses:
+        "200":
+          description: Loan completed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReturnConfirmed" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "410":
+          description: Code expired.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  /api/v1/loans/{id}/cancel:
+    post:
+      tags: [Loans]
+      operationId: cancelLoan
+      summary: Cancel before handover (participant)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [no_show, mutual, other] }
+                note: { type: string, maxLength: 300 }
+      responses:
+        "200":
+          description: Cancelled; refund state if the fee was paid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: cancelled }
+                  refund_status: { $ref: "#/components/schemas/RefundStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/loans/{id}/renew:
+    post:
+      tags: [Loans]
+      operationId: requestRenewal
+      summary: Request a renewal (borrower, once)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Renewal requested.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  renewal_status: { type: string, example: requested }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/loans/{id}/renew/approve:
+    post:
+      tags: [Loans]
+      operationId: approveRenewal
+      summary: Approve a renewal (owner)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: New due date.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  due_date: { type: string, format: date }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/loans/{id}/renew/reject:
+    post:
+      tags: [Loans]
+      operationId: rejectRenewal
+      summary: Reject a renewal (owner)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Renewal rejected.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  renewal_status: { type: string, example: rejected }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/loans/{id}/share-phone:
+    post:
+      tags: [Loans]
+      operationId: sharePhone
+      summary: Share my phone with the counterparty (per loan)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Sharing enabled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhoneShare" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Loans]
+      operationId: unsharePhone
+      summary: Revoke phone sharing for this loan
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Sharing disabled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhoneShare" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/loans/{id}/ratings:
+    post:
+      tags: [Loans]
+      operationId: rateLoan
+      summary: Rate the counterparty after completion
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stars]
+              properties:
+                stars: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, nullable: true, maxLength: 500 }
+      responses:
+        "201":
+          description: Created rating.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Rating" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/conversations:
+    get:
+      tags: [Chat]
+      operationId: listConversations
+      summary: List my conversations
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Paginated conversations, newest activity first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedConversations" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/conversations/{id}:
+    get:
+      tags: [Chat]
+      operationId: getConversation
+      summary: Get a conversation header (participant)
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Conversation header.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/conversations/{id}/messages:
+    get:
+      tags: [Chat]
+      operationId: listMessages
+      summary: List messages
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: before_id, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: Messages (ascending within the page; hidden bodies omitted).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Message" }
+                  meta:
+                    type: object
+                    properties:
+                      has_more: { type: boolean }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Chat]
+      operationId: sendMessage
+      summary: Send a message
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        "201":
+          description: Created message.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/messages/{id}/report:
+    post:
+      tags: [Chat]
+      operationId: reportMessage
+      summary: Report a message
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [abuse, spam, other] }
+                note: { type: string, maxLength: 300 }
+      responses:
+        "200": { description: Report recorded. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/ws/conversations/{id}:
+    get:
+      tags: [Chat]
+      operationId: conversationSocket
+      summary: WebSocket channel for a conversation
+      description: |
+        Cookie-authenticated WebSocket upgrade (`101`). Server events are
+        `message.created` and `error`; clients may send `{ "type": "ping" }`.
+        Behind the Next.js dev proxy, point the client directly at the API origin.
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "101": { description: Switching protocols. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: List notifications
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: unread, in: query, schema: { type: string, enum: ["1"] } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Paginated notifications.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedNotifications" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/notifications/unread-count:
+    get:
+      tags: [Notifications]
+      operationId: unreadNotificationCount
+      summary: Count unread notifications
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: Unread count.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count: { type: integer, example: 3 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/notifications/{id}/read:
+    post:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      summary: Mark one notification as read
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Marked read. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/notifications/read-all:
+    post:
+      tags: [Notifications]
+      operationId: markAllNotificationsRead
+      summary: Mark all notifications as read
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: All marked read.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count: { type: integer, example: 0 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/auth/otp/request:
+    post:
+      tags: [Admin Auth]
+      operationId: adminRequestOtp
+      summary: Request an employee login OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string }
+      responses:
+        "200":
+          description: OTP challenge created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge_id: { type: string, format: uuid }
+                  expires_in: { type: integer }
+                  resend_after: { type: integer }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/admin/auth/otp/verify:
+    post:
+      tags: [Admin Auth]
+      operationId: adminVerifyOtp
+      summary: Verify the employee OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_id, code]
+              properties:
+                challenge_id: { type: string, format: uuid }
+                code: { type: string }
+      responses:
+        "200":
+          description: Sets `bss_aa` and `bss_ar` cookies.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  admin: { $ref: "#/components/schemas/AdminIdentity" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "410":
+          description: Challenge expired or locked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  /api/v1/admin/auth/refresh:
+    post:
+      tags: [Admin Auth]
+      operationId: adminRefreshSession
+      summary: Rotate the admin refresh token
+      responses:
+        "200":
+          description: New admin cookies issued.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  admin: { $ref: "#/components/schemas/AdminIdentity" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+  /api/v1/admin/auth/logout:
+    post:
+      tags: [Admin Auth]
+      operationId: adminLogout
+      summary: Revoke the admin session
+      responses:
+        "204": { description: Session revoked and cookies cleared. }
+        "403": { $ref: "#/components/responses/CsrfRejected" }
+  /api/v1/admin/me:
+    get:
+      tags: [Admin Auth]
+      operationId: getAdminMe
+      summary: Get the signed-in employee
+      security: [{ adminCookieAuth: [] }]
+      responses:
+        "200":
+          description: Admin identity.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminIdentity" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /healthz:
+    get:
+      tags: [Ops]
+      operationId: healthz
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Process is alive.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+  /readyz:
+    get:
+      tags: [Ops]
+      operationId: readyz
+      summary: Readiness probe (DB and storage)
+      responses:
+        "200":
+          description: Dependencies are ready.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+        "503":
+          description: A dependency is unavailable.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: degraded }
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: bss_at
+      description: Member access token (HttpOnly). Use the web app to sign in.
+    adminCookieAuth:
+      type: apiKey
+      in: cookie
+      name: bss_aa
+      description: Admin access token (HttpOnly).
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+    ReferenceQuery:
+      name: q
+      in: query
+      required: true
+      description: Normalized substring query (max 100 characters).
+      schema: { type: string, maxLength: 100 }
+  responses:
+    Unauthorized:
+      description: Missing or expired session.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    Forbidden:
+      description: Authenticated but not allowed for this role or resource.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    NotFound:
+      description: Resource not found or not visible to the caller.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    Conflict:
+      description: Current state or role does not allow the operation.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    ValidationError:
+      description: Invalid input.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    CsrfRejected:
+      description: Missing `X-Requested-With` or cross-origin mutation.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    RateLimited:
+      description: Too many requests; see `Retry-After` and details.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  schemas:
+    ErrorEnvelope:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: VALIDATION_001 }
+            message: { type: string, example: "ورودی نامعتبر است." }
+            details:
+              type: object
+              additionalProperties: true
+              nullable: true
+            request_id: { type: string }
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        has_next: { type: boolean }
+    City:
+      type: object
+      properties:
+        id: { type: integer }
+        name_fa: { type: string }
+        slug: { type: string }
+    Category:
+      type: object
+      properties:
+        id: { type: integer }
+        name_fa: { type: string }
+        slug: { type: string }
+    PublicSettings:
+      type: object
+      properties:
+        participation_amount_irr: { type: integer, example: 200000 }
+        payment_deadline_hours: { type: integer, example: 24 }
+        active_loans_limit: { type: integer, example: 2 }
+        renewal_days: { type: integer, example: 15 }
+        dispute_window_days: { type: integer, example: 7 }
+        rating_window_days: { type: integer, example: 30 }
+        max_book_images: { type: integer, example: 3 }
+        max_active_listings: { type: integer, example: 30 }
+    UserStats:
+      type: object
+      properties:
+        completed_loans: { type: integer }
+        on_time_returns: { type: integer }
+        late_returns: { type: integer }
+        damages: { type: integer }
+        lost: { type: integer }
+        avg_rating: { type: number, nullable: true }
+        rating_count: { type: integer }
+    Me:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        phone:
+          type: string
+          description: Masked phone, e.g. `0912***6789`.
+        display_name: { type: string }
+        avatar_url: { type: string, nullable: true, format: uri }
+        bio: { type: string, nullable: true }
+        city: { $ref: "#/components/schemas/City" }
+        status:
+          type: string
+          enum: [pending_profile, active, suspended, deactivated]
+        joined_at: { type: string, format: date-time }
+        stats: { $ref: "#/components/schemas/UserStats" }
+    PublicProfile:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        avatar_url: { type: string, nullable: true, format: uri }
+        city: { $ref: "#/components/schemas/City" }
+        joined_at: { type: string, format: date-time }
+        bio: { type: string, nullable: true }
+        stats: { $ref: "#/components/schemas/UserStats" }
+        ratings:
+          type: array
+          items:
+            type: object
+            properties:
+              stars: { type: integer }
+              comment: { type: string, nullable: true }
+              rater_name: { type: string }
+              created_at: { type: string, format: date-time }
+    BookCondition:
+      type: string
+      enum: [new, good, fair, damaged]
+    BookStatus:
+      type: string
+      enum: [active, paused, hidden, removed]
+    Availability:
+      type: string
+      enum: [available, awaiting_payment, on_loan, paused, removed]
+    BookImage:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, format: uri }
+        is_cover: { type: boolean }
+        sort_order: { type: integer }
+    OwnerCard:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        display_name: { type: string }
+        avatar_url: { type: string, nullable: true }
+        avg_rating: { type: number, nullable: true }
+        rating_count: { type: integer }
+    BookCard:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        author: { type: string }
+        cover_url: { type: string, nullable: true }
+        condition: { $ref: "#/components/schemas/BookCondition" }
+        city: { $ref: "#/components/schemas/City" }
+        duration_days: { type: integer }
+        owner: { $ref: "#/components/schemas/OwnerCard" }
+        availability: { $ref: "#/components/schemas/Availability" }
+        created_at: { type: string, format: date-time }
+    MyBookCard:
+      allOf:
+        - $ref: "#/components/schemas/BookCard"
+        - type: object
+          properties:
+            status: { $ref: "#/components/schemas/BookStatus" }
+    BookDetail:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        owner_id: { type: string, format: uuid }
+        title: { type: string }
+        author: { type: string }
+        translator: { type: string, nullable: true }
+        publisher: { type: string, nullable: true }
+        isbn: { type: string, nullable: true }
+        category:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/Category"
+        city: { $ref: "#/components/schemas/City" }
+        condition: { $ref: "#/components/schemas/BookCondition" }
+        description: { type: string, nullable: true }
+        estimated_value_irr: { type: integer, nullable: true }
+        duration_days: { type: integer }
+        status: { $ref: "#/components/schemas/BookStatus" }
+        availability: { $ref: "#/components/schemas/Availability" }
+        active_loan_id: { type: string, nullable: true, format: uuid }
+        images:
+          type: array
+          items: { $ref: "#/components/schemas/BookImage" }
+        owner:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            display_name: { type: string }
+            avatar_url: { type: string, nullable: true }
+            city: { $ref: "#/components/schemas/City" }
+            joined_at: { type: string, format: date-time }
+            bio: { type: string, nullable: true }
+            stats: { $ref: "#/components/schemas/UserStats" }
+        is_owner: { type: boolean }
+        my_pending_request_id: { type: string, nullable: true, format: uuid }
+        similar:
+          type: array
+          items: { $ref: "#/components/schemas/BookCard" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    BookInput:
+      type: object
+      required: [title, author, category_id, condition, city_id, duration_days]
+      properties:
+        title: { type: string, maxLength: 200 }
+        author: { type: string, maxLength: 120 }
+        translator: { type: string, maxLength: 120 }
+        publisher: { type: string, maxLength: 120 }
+        isbn: { type: string }
+        category_id: { type: integer }
+        condition: { $ref: "#/components/schemas/BookCondition" }
+        city_id: { type: integer }
+        description: { type: string, maxLength: 2000 }
+        estimated_value_irr: { type: integer, minimum: 0 }
+        duration_days: { type: integer, minimum: 1, maximum: 90 }
+    BookUpdateInput:
+      type: object
+      properties:
+        title: { type: string }
+        author: { type: string }
+        translator: { type: string, nullable: true }
+        publisher: { type: string, nullable: true }
+        isbn: { type: string, nullable: true }
+        category_id: { type: integer }
+        condition: { $ref: "#/components/schemas/BookCondition" }
+        city_id: { type: integer }
+        description: { type: string, nullable: true }
+        estimated_value_irr: { type: integer, nullable: true }
+        duration_days: { type: integer }
+        status:
+          type: string
+          enum: [active, paused]
+    RequestStatus:
+      type: string
+      enum: [pending, accepted, rejected, expired, cancelled]
+    RequestItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/RequestStatus" }
+        role: { type: string, enum: [owner, borrower] }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        responded_at: { type: string, nullable: true, format: date-time }
+        cancelled_at: { type: string, nullable: true, format: date-time }
+        book:
+          nullable: true
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            title: { type: string }
+            author: { type: string }
+            cover_url: { type: string, nullable: true }
+        counterparty:
+          nullable: true
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            display_name: { type: string }
+            avatar_url: { type: string, nullable: true }
+            city: { type: string, nullable: true }
+        conversation_id: { type: string, nullable: true, format: uuid }
+        loan_id: { type: string, nullable: true, format: uuid }
+    CreatedRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/RequestStatus" }
+        expires_at: { type: string, format: date-time }
+        book:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            title: { type: string }
+            author: { type: string }
+            cover_url: { type: string, nullable: true }
+        conversation_id: { type: string, format: uuid }
+        loan_id: { type: string, nullable: true, format: uuid }
+    AcceptedRequest:
+      type: object
+      properties:
+        loan_id: { type: string, format: uuid }
+        status: { type: string, example: awaiting_payment }
+        amount_irr: { type: integer, example: 200000 }
+        payment_deadline_at: { type: string, format: date-time }
+    StatusView:
+      type: object
+      properties:
+        status: { type: string }
+    LoanStatus:
+      type: string
+      enum: [awaiting_payment, awaiting_handover, active, completed, cancelled, expired]
+    PaymentStatus:
+      type: string
+      enum: [pending, paid, failed]
+    RefundStatus:
+      type: string
+      enum: [none, processing, refunded, failed]
+    LoanPayment:
+      type: object
+      properties:
+        amount_irr: { type: integer, example: 200000 }
+        fund_share_irr: { type: integer, example: 150000 }
+        platform_share_irr: { type: integer, example: 50000 }
+        status: { $ref: "#/components/schemas/PaymentStatus" }
+        deadline_at: { type: string, nullable: true, format: date-time }
+        paid_at: { type: string, nullable: true, format: date-time }
+        reference: { type: string, nullable: true }
+    LoanCode:
+      type: object
+      properties:
+        kind: { type: string, enum: [handover, return] }
+        sent: { type: boolean }
+        sent_at: { type: string, nullable: true, format: date-time }
+        expires_at: { type: string, nullable: true, format: date-time }
+        attempts_left: { type: integer }
+        locked: { type: boolean }
+        sent_to: { type: string, enum: [borrower, owner] }
+        cooldown_ends_at: { type: string, nullable: true, format: date-time }
+        resends_used: { type: integer }
+    LoanEvent:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        title: { type: string }
+        actor: { type: string, enum: [me, counterparty, system] }
+        created_at: { type: string, format: date-time }
+    LoanListItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/LoanStatus" }
+        role: { type: string, enum: [owner, borrower] }
+        book:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            title: { type: string }
+            author: { type: string }
+            cover_url: { type: string, nullable: true }
+        counterparty:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            display_name: { type: string }
+            avatar_url: { type: string, nullable: true }
+            city: { type: string, nullable: true }
+        due_date: { type: string, nullable: true, format: date }
+        overdue_days: { type: integer, nullable: true }
+        next_action: { type: string }
+        created_at: { type: string, format: date-time }
+    LoanDetail:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/LoanStatus" }
+        role: { type: string, enum: [owner, borrower] }
+        book:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            title: { type: string }
+            author: { type: string }
+            cover_url: { type: string, nullable: true }
+        counterparty:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            display_name: { type: string }
+            avatar_url: { type: string, nullable: true }
+            city: { type: string, nullable: true }
+        counterparty_phone:
+          type: string
+          nullable: true
+          description: Present only when the counterparty shared it for this loan.
+        my_phone_shared: { type: boolean }
+        payment: { $ref: "#/components/schemas/LoanPayment" }
+        refund_status: { $ref: "#/components/schemas/RefundStatus" }
+        due_date: { type: string, nullable: true, format: date }
+        overdue_days: { type: integer, nullable: true }
+        handover_at: { type: string, nullable: true, format: date-time }
+        returned_at: { type: string, nullable: true, format: date-time }
+        renewal_status:
+          type: string
+          enum: [none, requested, approved, rejected]
+        renewal_count: { type: integer }
+        can_request_renewal: { type: boolean }
+        code:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/LoanCode"
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/LoanEvent" }
+        actions:
+          type: array
+          description: Server-computed allowed actions.
+          items: { type: string }
+        my_rating_submitted: { type: boolean }
+        can_rate: { type: boolean }
+        can_create_dispute: { type: boolean }
+        next_action: { type: string }
+        created_at: { type: string, format: date-time }
+    PaymentInit:
+      type: object
+      properties:
+        payment_id: { type: string, format: uuid }
+        redirect_url: { type: string, format: uri }
+        amount_irr: { type: integer, example: 200000 }
+    CodeStart:
+      type: object
+      properties:
+        expires_in: { type: integer, example: 600 }
+        sent_to: { type: string, enum: [borrower, owner] }
+    CodeConfirmInput:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, pattern: "^[0-9]{6}$", example: "123456" }
+    HandoverConfirmed:
+      type: object
+      properties:
+        status: { type: string, example: active }
+        due_date: { type: string, format: date }
+    ReturnConfirmed:
+      type: object
+      properties:
+        status: { type: string, example: completed }
+        returned_at: { type: string, format: date-time }
+    PhoneShare:
+      type: object
+      properties:
+        shared: { type: boolean }
+    Rating:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        loan_id: { type: string, format: uuid }
+        ratee_id: { type: string, format: uuid }
+        stars: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+    ConversationListItem:
+      type: object
+      properties:
+        conversation_id: { type: string, format: uuid }
+        request_id: { type: string, format: uuid }
+        loan_id: { type: string, nullable: true, format: uuid }
+        counterparty:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            display_name: { type: string }
+            avatar_url: { type: string, nullable: true }
+        book:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            title: { type: string }
+        last_message: { type: string, nullable: true }
+        unread_count: { type: integer }
+        updated_at: { type: string, format: date-time }
+    ConversationDetail:
+      type: object
+      properties:
+        conversation_id: { type: string, format: uuid }
+        request_id: { type: string, format: uuid }
+        loan_id: { type: string, nullable: true, format: uuid }
+        counterparty:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            display_name: { type: string }
+            avatar_url: { type: string, nullable: true }
+        book:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            title: { type: string }
+        writable: { type: boolean }
+        closed_reason: { type: string, nullable: true }
+    Message:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        sender_id: { type: string, format: uuid }
+        body:
+          type: string
+          nullable: true
+          description: Omitted for hidden messages.
+        hidden: { type: boolean }
+        created_at: { type: string, format: date-time }
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        title: { type: string }
+        body: { type: string }
+        data:
+          type: object
+          additionalProperties: true
+        read_at: { type: string, nullable: true, format: date-time }
+        created_at: { type: string, format: date-time }
+    WorkSuggestion:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        author: { type: string }
+        translator: { type: string, nullable: true }
+        publisher: { type: string, nullable: true }
+        isbn: { type: string, nullable: true }
+    NameSuggestion:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    AdminIdentity:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string, enum: [admin, support, dispute_reviewer] }
+    PaginatedBooks:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/BookCard" }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    PaginatedMyBooks:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/MyBookCard" }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    PaginatedRequests:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/RequestItem" }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    PaginatedLoans:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/LoanListItem" }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    PaginatedConversations:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/ConversationListItem" }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    PaginatedNotifications:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Notification" }
+        meta: { $ref: "#/components/schemas/PageMeta" }

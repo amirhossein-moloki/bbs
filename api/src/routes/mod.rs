@@ -1,4 +1,8 @@
+use std::path::PathBuf;
+
 use axum::extract::DefaultBodyLimit;
+use axum::http::header;
+use axum::response::IntoResponse;
 use axum::routing::{delete, get, post};
 use axum::Router;
 use tower::ServiceBuilder;
@@ -8,6 +12,26 @@ use crate::handlers;
 use crate::middleware::{rate_limit, security_headers};
 use crate::state::AppState;
 use crate::utils::{csrf, request_id};
+
+const OPENAPI_YAML: &str = include_str!("../../../docs/06-api/openapi.yaml");
+
+async fn openapi_spec() -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "application/yaml; charset=utf-8"),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+        OPENAPI_YAML,
+    )
+}
+
+fn swagger_ui_dir() -> PathBuf {
+    ["static/swagger-ui", "api/static/swagger-ui"]
+        .iter()
+        .map(PathBuf::from)
+        .find(|path| path.join("index.html").is_file())
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("static/swagger-ui"))
+}
 
 pub fn build_router(state: AppState) -> Router {
     let auth_limited = Router::new()
@@ -142,7 +166,13 @@ pub fn build_router(state: AppState) -> Router {
             get(handlers::reference::settings_public),
         )
         .route("/users/:id", get(handlers::users::get_public))
-        .route("/test/last-code", get(handlers::test_support::last_code));
+        .route("/test/last-code", get(handlers::test_support::last_code))
+        .route("/openapi.yaml", get(openapi_spec))
+        .route("/openapi.yml", get(openapi_spec))
+        .nest_service(
+            "/docs",
+            ServeDir::new(swagger_ui_dir()).append_index_html_on_directories(true),
+        );
 
     let uploads = ServeDir::new(&state.config.storage_local_dir);
 
