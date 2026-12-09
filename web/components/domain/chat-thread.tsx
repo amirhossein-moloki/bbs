@@ -19,7 +19,7 @@ import type { ConversationDetail, Message } from "@/lib/types";
 const CONNECTION_LABEL: Record<ChatConnection, string> = {
   connecting: "در حال اتصال…",
   live: "اتصال زنده برقرار است",
-  polling: "به‌روزرسانی دوره‌ای (هر چند ثانیه)",
+  polling: "به‌روزرسانی خودکار",
   offline: "اتصال قطع است؛ تلاش دوباره…",
 };
 
@@ -165,7 +165,7 @@ export function ChatThread({
       </div>
 
       <div className="flex flex-1 flex-col gap-4 py-4">
-        <div className="flex items-center gap-3 rounded-md bg-surface-muted p-3">
+        <div className="flex items-center gap-3 border-y border-border py-3">
           <Avatar
             name={conversation.counterparty.display_name}
             src={conversation.counterparty.avatar_url}
@@ -200,7 +200,7 @@ export function ChatThread({
         ) : null}
 
         {messages.length === 0 ? (
-          <div className="rounded-md border border-dashed border-border p-6 text-center">
+          <div className="border-y border-border py-8 text-center">
             <p className="type-body-sm text-ink">هنوز پیامی رد و بدل نشده است.</p>
             <p className="type-caption mt-1 text-ink-muted">
               برای هماهنگی تحویل کتاب، اولین پیام را بفرستید. شمارهٔ تماس را در
@@ -268,19 +268,19 @@ export function ChatThread({
         <div ref={bottomRef} />
       </div>
 
-      <form
-        className="sticky bottom-0 -mx-1 border-t border-border bg-background/95 px-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)] pt-3 backdrop-blur"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void send();
-        }}
-      >
-        {sendError ? (
-          <p className="type-caption mb-2 rounded-sm bg-danger-soft p-2 text-danger">
-            {sendError} متن شما حفظ شده است؛ دوباره تلاش کنید.
-          </p>
-        ) : null}
-        {!conversation.writable ? null : (
+      {conversation.writable ? (
+        <form
+          className="sticky bottom-0 -mx-1 border-t border-border bg-background/95 px-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)] pt-3 backdrop-blur"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void send();
+          }}
+        >
+          {sendError ? (
+            <p className="type-caption mb-2 rounded-sm bg-danger-soft p-2 text-danger">
+              {sendError} متن شما حفظ شده است؛ دوباره تلاش کنید.
+            </p>
+          ) : null}
           <div className="flex items-end gap-2">
             <label htmlFor="chat-message" className="sr-only">
               پیام
@@ -314,18 +314,18 @@ export function ChatThread({
               ارسال
             </Button>
           </div>
-        )}
-        {draftError ? (
-          <p id="chat-message-error" className="type-caption mt-1 text-danger">
-            {draftError}
-          </p>
-        ) : (
-          <p className="type-caption mt-1 text-ink-subtle">
-            Enter برای ارسال، Shift+Enter برای خط جدید. از ارسال شمارهٔ تماس در
-            پیام خودداری کنید.
-          </p>
-        )}
-      </form>
+          {draftError ? (
+            <p id="chat-message-error" className="type-caption mt-1 text-danger">
+              {draftError}
+            </p>
+          ) : (
+            <p className="type-caption mt-1 text-ink-subtle">
+              Enter برای ارسال، Shift+Enter برای خط جدید. از ارسال شمارهٔ تماس در
+              پیام خودداری کنید.
+            </p>
+          )}
+        </form>
+      ) : null}
 
       <Dialog open={Boolean(reportTarget)} onOpenChange={(open) => !open && setReportTarget(null)}>
         <DialogContent

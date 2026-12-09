@@ -15,25 +15,20 @@ export function FeeNotice({
   children?: React.ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        "rounded-md border border-info/30 bg-info-soft p-4 text-info",
-        className,
-      )}
-    >
-      <div className="flex items-start gap-3">
-        <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
-        <div className="flex flex-col gap-1">
-          <p className="type-label">{title}</p>
-          <p className="type-h3 text-ink">
-            <Money irr={amountIrr} />
-          </p>
-          <p className="type-body-sm text-ink-muted">
-            {children ??
-              "این مبلغ اجارهٔ کتاب نیست؛ هزینهٔ مشارکت در صندوق جبران خسارت است و پیش از تحویل کتاب قابل بازگشت است."}
-          </p>
-        </div>
+    <div className={cn("overflow-hidden rounded-md border border-border bg-surface", className)}>
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+        <p className="type-label inline-flex items-center gap-2 text-ink">
+          <ShieldCheck aria-hidden className="size-4 text-primary" />
+          {title}
+        </p>
+        <p className="type-h3 text-ink">
+          <Money irr={amountIrr} />
+        </p>
       </div>
+      <p className="px-4 py-3 type-body-sm text-ink-muted">
+        {children ??
+          "این مبلغ اجارهٔ کتاب نیست؛ هزینهٔ مشارکت در صندوق جبران خسارت است و پیش از تحویل کتاب قابل بازگشت است."}
+      </p>
     </div>
   );
 }

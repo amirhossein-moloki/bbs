@@ -35,7 +35,7 @@ export default async function DisputeDetailPage({
 
   return (
     <Container size="reading">
-      <nav aria-label="مسیر صفحه" className="type-caption mb-4 text-ink-muted">
+      <nav aria-label="مسیر صفحه" className="type-caption text-ink-muted">
         <Link href="/disputes" className="hover:text-ink">
           اختلاف‌ها
         </Link>
@@ -43,8 +43,8 @@ export default async function DisputeDetailPage({
         <span className="text-ink">{dispute.book_title}</span>
       </nav>
 
-      <div className="flex flex-col gap-6">
-        <section className="rounded-md border border-border bg-surface p-4 sm:p-6">
+      <div className="mt-4 flex flex-col gap-8">
+        <section className="flex flex-col gap-4 border-b border-border pb-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -70,7 +70,6 @@ export default async function DisputeDetailPage({
                   ? "تصمیم نهایی: جبران خسارت"
                   : "تصمیم نهایی: بدون اقدام"
               }
-              className="mt-4"
             >
               <p>{dispute.decision.note}</p>
               {dispute.decision.compensation_amount_irr ? (
@@ -86,7 +85,7 @@ export default async function DisputeDetailPage({
               ) : null}
             </Alert>
           ) : (
-            <p className="type-body-sm mt-4 rounded-sm bg-surface-muted p-3 text-ink-muted">
+            <p className="type-body-sm border-s-2 border-border-strong bg-surface-muted px-4 py-3 text-ink-muted">
               {dispute.status === "open"
                 ? "پرونده ثبت شده و در انتظار بررسی تیم رسیدگی است."
                 : "پرونده در حال بررسی است. نتیجهٔ بررسی در همین صفحه اعلام می‌شود."}
@@ -94,22 +93,22 @@ export default async function DisputeDetailPage({
           )}
         </section>
 
-        <section aria-labelledby="dispute-description" className="rounded-md border border-border bg-surface p-4">
-          <h2 id="dispute-description" className="type-h3 mb-2 text-ink">
+        <section aria-labelledby="dispute-description" className="border-t border-border pt-5">
+          <h2 id="dispute-description" className="type-label mb-2 text-ink">
             شرح اختلاف
           </h2>
           <p className="type-body whitespace-pre-line text-ink">{dispute.description}</p>
         </section>
 
-        <section aria-labelledby="dispute-evidence" className="rounded-md border border-border bg-surface p-4">
-          <h2 id="dispute-evidence" className="type-h3 mb-1 text-ink">
+        <section aria-labelledby="dispute-evidence" className="border-t border-border pt-5">
+          <h2 id="dispute-evidence" className="type-label mb-1 text-ink">
             مدارک
           </h2>
           <p className="type-caption mb-3 text-ink-muted">
             تصاویر ارسالی هر دو طرف. مدارک پس از اتخاذ تصمیم قابل افزودن نیستند.
           </p>
           {dispute.evidence.length === 0 ? (
-            <p className="type-body-sm rounded-sm border border-dashed border-border p-4 text-ink-muted">
+            <p className="type-body-sm border-y border-border py-4 text-ink-muted">
               هنوز مدرکی پیوست نشده است.
             </p>
           ) : (
@@ -150,8 +149,8 @@ export default async function DisputeDetailPage({
           ) : null}
         </section>
 
-        <section aria-labelledby="dispute-timeline" className="rounded-md border border-border bg-surface p-4">
-          <h2 id="dispute-timeline" className="type-h3 mb-4 text-ink">
+        <section aria-labelledby="dispute-timeline" className="border-t border-border pt-5">
+          <h2 id="dispute-timeline" className="type-label mb-4 text-ink">
             روند پرونده
           </h2>
           <ol className="relative flex flex-col gap-4 border-s border-border ps-4">

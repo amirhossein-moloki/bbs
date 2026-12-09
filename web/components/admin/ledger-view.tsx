@@ -41,18 +41,19 @@ export async function AdminLedgerView({
   const canAdjust = can(admin, "settings");
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="flex max-w-2xl flex-col gap-1.5">
+          <p className="eyebrow">دفتر مالی</p>
           <h1 className="type-h2 text-ink">{TITLES[ledger]}</h1>
-          <p className="type-body-sm mt-1 text-ink-muted">
+          <p className="type-body-sm text-ink-muted">
             دفتر فقط افزودنی است؛ ردیف‌ها حذف یا ویرایش نمی‌شوند و هر اصلاح یک ورودی جدید است.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={`/api/v1/admin/ledgers/${ledger}/export.csv`}
-            className="type-body-sm inline-flex h-10 items-center gap-1.5 rounded-sm border border-border bg-surface px-3 text-ink hover:bg-surface-muted"
+            className="type-body-sm inline-flex h-11 items-center gap-1.5 rounded-sm border border-border bg-surface px-3 text-ink hover:bg-surface-muted"
           >
             <Download aria-hidden className="size-4" />
             خروجی CSV
@@ -61,7 +62,7 @@ export async function AdminLedgerView({
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-6 border-y border-border py-5 sm:grid-cols-2">
         <Stat
           label="موجودی جاری (بر اساس ردیف‌های این دفتر)"
           value={latest !== null ? <Money irr={latest} /> : "—"}
@@ -70,13 +71,17 @@ export async function AdminLedgerView({
         <Stat label="تعداد ردیف‌ها" value={result.meta.total.toLocaleString("fa-IR")} />
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-2" aria-label="فیلتر دفتر">
+      <form
+        method="get"
+        className="flex flex-wrap items-end gap-3"
+        aria-label="فیلتر دفتر"
+      >
         <label className="flex flex-col gap-1">
           <span className="type-caption text-ink-muted">نوع ردیف</span>
           <select
             name="type"
             defaultValue={typeFilter}
-            className="type-body-sm h-10 rounded-sm border border-border bg-surface px-2 text-ink"
+            className="type-body-sm h-11 rounded-sm border border-border bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           >
             {TYPES.map((option) => (
               <option key={option.value} value={option.value}>
@@ -85,25 +90,28 @@ export async function AdminLedgerView({
             ))}
           </select>
         </label>
-        <button type="submit" className="type-body-sm h-10 rounded-sm bg-primary px-4 text-on-primary">
+        <button
+          type="submit"
+          className="type-body-sm h-11 rounded-sm bg-primary px-4 text-on-primary hover:bg-primary-hover"
+        >
           اعمال
         </button>
         {typeFilter !== "all" ? (
           <Link
             href={`/admin/ledgers/${ledger}`}
-            className="type-body-sm pb-2.5 text-ink-muted hover:text-ink"
+            className="type-body-sm pb-3.5 text-ink-muted hover:text-ink"
           >
             پاک‌کردن
           </Link>
         ) : null}
       </form>
 
-      <div className="overflow-x-auto rounded-md border border-border">
-        <table className="w-full min-w-[920px] border-collapse bg-surface">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[920px] border-collapse">
           <thead>
-            <tr className="border-b border-border bg-surface-muted">
+            <tr className="border-b border-border-strong">
               {["تاریخ", "نوع", "مبلغ", "موجودی پس از ردیف", "مرجع", "یادداشت", "ثبت‌کننده"].map((head) => (
-                <th key={head} scope="col" className="type-caption px-3 py-2 text-start font-medium text-ink-muted">
+                <th key={head} scope="col" className="type-caption px-3 py-2.5 text-start font-medium text-ink-muted">
                   {head}
                 </th>
               ))}
@@ -112,13 +120,13 @@ export async function AdminLedgerView({
           <tbody>
             {result.data.length === 0 ? (
               <tr>
-                <td colSpan={7} className="type-body-sm px-3 py-8 text-center text-ink-muted">
+                <td colSpan={7} className="type-body-sm px-3 py-10 text-center text-ink-muted">
                   ردیفی با این فیلتر وجود ندارد.
                 </td>
               </tr>
             ) : (
               result.data.map((entry) => (
-                <tr key={entry.id} className="border-b border-border last:border-0">
+                <tr key={entry.id} className="border-b border-border">
                   <td className="type-caption whitespace-nowrap px-3 py-3 text-ink-muted">
                     <JalaliDate value={entry.created_at} style="datetime" />
                   </td>

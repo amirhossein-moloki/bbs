@@ -1,8 +1,9 @@
 # Color Palette
 
 Status: Approved · Date: 2026-12-09 · Palette v2 (ADR-034) supersedes the v1 warm
-paper/olive/amber values (2026-12-08, recorded in ADR-034); direction and token
-architecture unchanged (ADR-022 still governs light-only MVP).
+paper/olive/amber values (2026-12-08, recorded in ADR-034); ADR-035 adds the forest
+ink-surface family. Direction and token architecture unchanged (ADR-022 still governs
+light-only MVP).
 
 ## 1. Architecture
 
@@ -41,6 +42,11 @@ Rules:
 | `--emerald` | `#176B55` | Brand primary |
 | `--emerald-hover` | `#12563F` | Primary hover/active, accent-strong text |
 | `--emerald-soft` | `#E3F0EA` | Selected rows, soft badges, selection highlight |
+| `--forest` | `#10241D` | Deep ink-green neutral: full-bleed bands, auth aside, admin rail (ADR-035) |
+| `--forest-raised` | `#17332A` | Raised blocks on forest (reserved) |
+| `--on-forest` | `#F3F6F1` | Text/icons on forest |
+| `--on-forest-muted` | `rgb(243 246 241 / 0.68)` | Secondary text on forest |
+| `--forest-border` | `rgb(243 246 241 / 0.16)` | Hairlines on forest |
 | `--success` | `#2C7549` | Success text/icon |
 | `--success-soft` | `#E4F0E7` | Success badge background |
 | `--warning` | `#8A5A12` | Warning text/icon (semantic, not brand) |
@@ -81,6 +87,11 @@ the amber hue survives only as the semantic warning color. Shadows use
 | Accent | `--accent` | `--emerald` | `bg-accent`, `border-accent` | Brand emphasis (same hue as primary by design) |
 | Accent strong | `--accent-strong` | `--emerald-hover` | `text-accent-strong` | Accent text (e.g. rating stars, avatar fallback) |
 | Accent soft | `--accent-soft` | `--emerald-soft` | `bg-accent-soft` | Accent badges, avatar fallback |
+| Surface ink | `--surface-ink` | `--forest` | `bg-surface-ink`, `text-on-ink` | Full-bleed bands, auth aside, admin rail |
+| Surface ink raised | `--surface-ink-raised` | `--forest-raised` | `bg-surface-ink-raised` | Raised blocks on forest (reserved) |
+| Text on ink | `--text-on-ink` | `--on-forest` | `text-on-ink` | Primary text on forest |
+| Text on ink muted | `--text-on-ink-muted` | `--on-forest-muted` | `text-on-ink-muted` | Secondary text on forest |
+| Border on ink | `--border-on-ink` | `--forest-border` | `border-on-ink-border` | Hairlines on forest |
 | Success | `--success` | `#2C7549` | `text-success`, `bg-success` | Positive states, on-time |
 | Success soft | `--success-soft` | `#E4F0E7` | `bg-success-soft` | Success badges |
 | Warning | `--warning` | `#8A5A12` | `text-warning` | Due soon, pending payment |
@@ -143,6 +154,10 @@ large text 3.0, non-text UI 3.0.
 | border-strong on surface (non-text) | 3.28 | Pass 3.0 |
 | border `#DDE3DE` on paper / surface | 1.22 / 1.30 | Decorative only — cards also separate via surface vs background; do not rely on `--border` alone to identify a control |
 | disabled-text on disabled-bg | 2.65 | Exempt (disabled), kept recognizable |
+| on-forest `#F3F6F1` on forest `#10241D` | 14.91 | AAA |
+| on-forest-muted (effective `#AAB3AD`) on forest | 7.55 | AAA |
+| white on forest | 16.25 | AAA |
+| emerald `#176B55` on forest | 2.53 | **Fail — never place emerald text/icons on forest** |
 
 **Deviation log (v2):** `--ink-subtle` was set to `#616E65` (not a value from the
 approved table, which lists only seven roles) so placeholders/tertiary text clear AA;
@@ -171,6 +186,10 @@ button text ≥4.5 on hover. All other values are verbatim from the approved pal
 - 60-30-10 distribution: neutrals dominate (background + surfaces), cards/containers
   structure the page, and emerald is reserved for primary actions and meaningful brand
   emphasis (~10%). Never use green as a large decorative fill.
+- **Forest** (`--surface-ink`) is a neutral ground, not brand color: it may cover whole
+  bands (footer, trust section, auth aside, admin rail) and carries `on-ink` text only.
+  Do not place emerald text, links, or status colors directly on forest — use
+  `on-ink` / `on-ink-muted`, and the `inverse`/`onDark` button variants.
 - **Primary emerald** is for actionable elements only: primary button, links, active
   tab, selected nav. Do not use it for headings or large fills.
 - The accent family is the **same emerald** (by design); there is no second brand hue.

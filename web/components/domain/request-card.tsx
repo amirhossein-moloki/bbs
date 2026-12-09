@@ -18,11 +18,11 @@ export interface RequestCardProps {
 export function RequestCard({ request, canAccept, canReject, canCancel }: RequestCardProps) {
   const incoming = request.role === "owner";
   return (
-    <Card className="flex flex-col gap-3 p-4">
-      <div className="flex items-start gap-3">
+    <Card className="flex flex-col gap-4 p-5">
+      <div className="flex items-start gap-4">
         <Link
           href={`/requests/${request.id}`}
-          className="w-12 shrink-0"
+          className="w-14 shrink-0"
           aria-label={`جزئیات درخواست ${request.book.title}`}
         >
           <BookCover title={request.book.title} src={request.book.cover_url} />

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -11,6 +11,7 @@ export interface Breadcrumb {
 export interface PageHeaderProps {
   title: string;
   description?: string;
+  eyebrow?: string;
   breadcrumbs?: Breadcrumb[];
   actions?: ReactNode;
   className?: string;
@@ -19,12 +20,18 @@ export interface PageHeaderProps {
 export function PageHeader({
   title,
   description,
+  eyebrow,
   breadcrumbs,
   actions,
   className,
 }: PageHeaderProps) {
   return (
-    <header className={cn("flex flex-col gap-3", className)}>
+    <header
+      className={cn(
+        "flex flex-col gap-4 border-b border-border pb-6 md:pb-8",
+        className,
+      )}
+    >
       {breadcrumbs && breadcrumbs.length > 0 ? (
         <nav aria-label="مسیر صفحه">
           <ol className="flex flex-wrap items-center gap-1 type-caption text-ink-muted">
@@ -40,22 +47,23 @@ export function PageHeader({
                   </span>
                 )}
                 {index < breadcrumbs.length - 1 ? (
-                  <ChevronRight aria-hidden className="size-3.5 text-ink-subtle" />
+                  <ChevronLeft aria-hidden className="size-3.5 text-ink-subtle" />
                 ) : null}
               </li>
             ))}
           </ol>
         </nav>
       ) : null}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="type-h2 text-ink">{title}</h1>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex max-w-2xl flex-col gap-2">
+          {eyebrow ? <span className="eyebrow">{eyebrow}</span> : null}
+          <h1 className="type-h1 text-ink">{title}</h1>
           {description ? (
-            <p className="type-body text-ink-muted">{description}</p>
+            <p className="type-body max-w-2xl text-ink-muted">{description}</p>
           ) : null}
         </div>
         {actions ? (
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
         ) : null}
       </div>
     </header>

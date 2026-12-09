@@ -36,15 +36,24 @@ root. Line heights are unitless multipliers.
 |---|---|---|---|---|---|---|
 | Caption | `.type-caption` | 0.75 / 12 | 400 | 1.6 | 0 | Timestamps, helper text, badges |
 | Label | `.type-label` | 0.875 / 14 | 500 | 1.6 | 0 | Form labels, buttons, table headers |
+| Kicker | `.type-kicker` | 0.8125 / 13 | 500 | 1.6 | 0 | Reserved for dense editorial labels |
 | Body small | `.type-body-sm` | 0.875 / 14 | 400 | 1.8 | 0 | Secondary body, metadata, cards |
 | Body | `.type-body` | 1 / 16 | 400 | 1.8 | 0 | Default paragraph text |
 | Lead | `.type-lead` | 1.125 / 18 | 400 | 1.8 | 0 | Page intros, hero subtitle |
+| Quote | `.type-quote` | 1.375 / 22 | 400 | 1.9 | 0 | Reserved for editorial pull quotes |
 | H3 | `.type-h3` | 1.5 / 24 | 700 | 1.4 | 0 | Section and card-group titles |
-| H2 | `.type-h2` | 1.75 → 2 / 28 → 32 (at ≥768) | 700 | 1.4 | 0 | Page titles |
-| H1 | `.type-h1` | 2 → 2.5 / 32 → 40 (at ≥768) | 700 | 1.3 | 0 | Marketing hero, landing only |
+| H2 | `.type-h2` | 1.75 → 2.125 / 28 → 34 (at ≥768) | 700 | 1.35 | 0 | Page titles |
+| H1 | `.type-h1` | 2.125 → 2.75 / 34 → 44 (at ≥768) | 700 | 1.25 | 0 | Public page hero, section lead |
+| Display | `.type-display` | 2.5 → 3.5 (≥768) → 4 / 40 → 56 → 64 (≥1024) | 800 | 1.18 (1.14 ≥1024) | 0 | Landing/auth statements, ghost status codes |
 
-The two display steps increase once at the `md` breakpoint (768 px); they do not use
-fluid `vw` sizing, so text stays predictable at 200% zoom.
+The display steps increase at `md` and `lg`; they do not use fluid `vw` sizing, so text
+stays predictable at 200% zoom.
+
+**Eyebrow label.** `.eyebrow` is the standard section kicker: 13 px, weight 500,
+`ink-subtle`, with a 24 px hairline rule before the text (logical start, so it mirrors
+in RTL). `.eyebrow-on-ink` is the forest-surface variant (`on-ink-muted` text and
+`on-ink-border` rule). Use one eyebrow per section, never above a card, and never as a
+replacement for the page H1. `.type-display` is reserved for one statement per screen.
 
 ## 3. Hierarchy Rules
 

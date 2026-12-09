@@ -264,6 +264,9 @@ export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
             <Button
               key={action}
               variant={variantFor(action)}
+              className={
+                action === "cancel" || action === "renew_reject" ? "text-danger" : undefined
+              }
               onClick={() => setDialog(dialogFor(action))}
             >
               {iconFor(action)}
@@ -278,17 +281,17 @@ export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
           description="این مبلغ هزینهٔ ثابت مشارکت در صندوق جبران خسارت است، نه اجارهٔ کتاب."
         >
           <div className="flex flex-col gap-4">
-            <div className="rounded-md border border-border bg-surface-muted p-4">
-              <p className="type-caption text-ink-muted">مبلغ قابل پرداخت</p>
-              <p className="type-h2 mt-1 text-ink">
-                <Money irr={loan.payment.amount_irr} />
-              </p>
-              <p className="type-caption mt-2 text-ink-muted">
-                پس از پرداخت، کد تحویل برای کتاب‌گیرنده پیامک می‌شود. اگر پیش از تحویل
-                امانت لغو شود، مبلغ بازگردانده می‌شود؛ پس از تحویل، بازگشت وجه ممکن
-                نیست.
-              </p>
-            </div>
+            <div className="flex flex-col gap-2 border-y border-border py-4">
+            <p className="type-caption text-ink-muted">مبلغ قابل پرداخت</p>
+            <p className="type-h2 text-ink">
+              <Money irr={loan.payment.amount_irr} />
+            </p>
+            <p className="type-caption text-ink-muted">
+              پس از پرداخت، کد تحویل برای کتاب‌گیرنده پیامک می‌شود. اگر پیش از تحویل
+              امانت لغو شود، مبلغ بازگردانده می‌شود؛ پس از تحویل، بازگشت وجه ممکن
+              نیست.
+            </p>
+          </div>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="secondary" onClick={close} disabled={busy}>
                 انصراف
@@ -686,8 +689,7 @@ function labelFor(action: LoanActionKey): string {
   }
 }
 
-function variantFor(action: LoanActionKey): "secondary" | "ghost" | "danger" {
-  if (action === "cancel" || action === "renew_reject") return "danger";
+function variantFor(action: LoanActionKey): "secondary" | "ghost" {
   if (action === "share_phone" || action === "dispute") return "ghost";
   return "secondary";
 }

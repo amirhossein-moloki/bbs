@@ -29,6 +29,11 @@ are sandbox-only routes, not product pages.
 - Every data page: loading = skeletons shaped like content; error = ErrorState with
   retry and request_id; empty = EmptyState per UI_GUIDELINES §4.
 - All money via `Money`, all dates via `JalaliDate`; statuses via `StatusBadge`.
+- Page headers carry an optional `.eyebrow` label, the title, and a hairline rule;
+  sections are separated by rules and whitespace, not by wrapping every block in a card
+  (ADR-035). The one primary action per page sits in the header or a sticky bar.
+- Public reading pages (rules, how-it-works) use a sticky contents rail at `lg` with
+  anchored sections; anchors respect reduced motion.
 - One H1 per page; one primary action.
 
 ## 2. Route Inventory
@@ -99,14 +104,18 @@ are sandbox-only routes, not product pages.
 ### `/` — Landing
 - **Purpose:** explain the value and push first actions (search or list a book).
 - **User:** visitor; also returning members (header shows app entry).
-- **Layout:** hero (H1, lead, search bar, CTAs) → “چطور کار میکند” 3–4 steps → trust
-  section (custody codes, fund) → stats/counters (only if real data exists; otherwise omit)
+- **Layout:** editorial hero (eyebrow, `.type-display` statement, lead, inline search,
+  CTAs) with a live shelf of up to three latest covers at `lg` → “چطور کار میکند” 3–4 steps → trust
+  section (custody codes, fund) in a full-bleed forest band (ADR-035); no illustration,
+  no fabricated counters. The process row numbers steps ۰۱–۰۳ in large tabular type.
   → footer CTA «ثبت کتاب». Illustration optional at `lg`, hidden below `sm` if crowding.
-- **Components:** hero, `BookSearchBar`, `FeeNotice` summary card, step cards, footer.
+- **Components:** hero search, `BookCover` shelf, step list, forest trust band, footer.
 - **Actions:** primary «ثبت کتاب» (→ auth/onboarding-aware), secondary «جستوجوی کتاب».
-- **States:** no personalized data; header reflects session. Stats section omitted when no
-  aggregate is available — never fabricate numbers.
-- **Responsive:** stacked mobile; two-column hero ≥1024; search input full-width with button.
+- **States:** shelf falls back to a single first-book cover when the catalog is empty;
+  header reflects session. Stats omitted when no aggregate is available — never
+  fabricate numbers.
+- **Responsive:** stacked mobile; two-column hero ≥1024; search input full-width with
+  button; shelf 2–3 columns.
 
 ### `/books` — Browse / Search
 - **Purpose:** discover available books.
@@ -137,9 +146,11 @@ are sandbox-only routes, not product pages.
 
 ### `/how-it-works`
 - **Purpose:** explain custody chain and money flow before signup.
-- **Layout:** reading width 720 for text sections; step diagram (codes, roles), fee/fund
-  explanation, FAQ.
-- **Actions:** CTAs to `/books` and signup. Static content; no data states.
+- **Layout:** shared info layout — sticky contents rail (220 px) ≥`lg`, reading column
+  720 px, hairline-separated sections, step diagram (codes, roles), fee/fund explanation,
+  FAQ.
+- **Actions:** CTAs to `/books` and auth/onboarding; session-aware (signed-in visitors
+  get «داشبورد من» instead of «ورود / ثبت‌نام»). Static content; no data states.
 
 ### `/terms`, `/privacy`, `/lending-rules`, `/fund-rules`
 - **Purpose:** legal and rules transparency.
@@ -160,13 +171,17 @@ are sandbox-only routes, not product pages.
 
 ### `/auth` — Login
 - **Purpose:** phone OTP login and signup entry.
-- **Layout:** centered 400 px card on paper; two states in one route: phone → OTP.
+- **Layout:** split screen — forest aside with brand statement ≥`lg`, form pane 420 px;
+  single column below `lg`. Two states in one route: phone → OTP. The form opens with an
+  eyebrow and a short title, not a marketing card.
 - **Components:** `Input` (phone), `CodeInput` (OTP), resend control, error Alert.
 - **Actions:** primary «دریافت کد» → «ورود»; secondary «ویرایش شماره».
 - **States:** sending (button loading), OTP sent (toast + countdown 60 s, max 5 attempts,
   3 resends/hour), wrong code (attempts remaining), expired (resend), suspended (blocking
-  message + support), rate-limited (friendly message).
-- **Responsive:** full-width card with 16 px margins; keyboard numeric.
+  message + support), rate-limited (friendly message). Verification submits the complete
+  six digits on the final input (no stale-code submission).
+- **Responsive:** full-width form with 16 px margins; keyboard numeric; the forest aside
+  is hidden below `lg`.
 - **Security UX:** never echo codes; no phone in logs; `next` param honored after login.
 
 ### `/onboarding` — Complete profile
@@ -288,8 +303,8 @@ are sandbox-only routes, not product pages.
 ### `/chats/[id]`
 - **Purpose:** loan-scoped messaging.
 - **Layout:** header (counterparty, book, link to loan) → messages (system events centered,
-  own/other bubbles) → composer. Read-only banner + disabled composer when the loan is
-  closed/terminal per rules.
+  own/other bubbles) → composer. When the loan is closed/terminal the composer is removed
+  entirely and a static read-only note explains why; no dead form is rendered.
 - **Components:** `ChatMessage`, `ChatComposer`, report action.
 - **Actions:** send; report a message (confirm + reason); open loan.
 - **States:** connecting/reconnecting indicator (polling fallback), send failure keeps text
@@ -338,7 +353,9 @@ are sandbox-only routes, not product pages.
 
 ## 6. Admin Pages
 
-Admin layout: sidebar (240) + content; role banner; breadcrumbs; keyboard-first tables.
+Admin layout: forest rail 264 px ≥`md` (logo, role, nav, user) + content with a sticky
+workspace header; role banner for non-admin roles; breadcrumbs; keyboard-first tables.
+On small screens the rail collapses to a wrapped nav band under the logo (no drawer).
 All admin pages are `noindex`, require admin token, and audit denials. Phone masked by
 default; reveal audited.
 

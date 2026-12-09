@@ -22,6 +22,7 @@ export default async function ProfilePage() {
   return (
     <Container size="reading">
       <PageHeader
+        eyebrow="حساب من"
         title="پروفایل من"
         description="اطلاعات نمایشی، شهر و معرفی خود را مدیریت کنید."
         actions={
@@ -35,7 +36,7 @@ export default async function ProfilePage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
         <Stat label="امانت‌های تکمیل‌شده" value={formatNumber(profile.stats.completed_loans)} />
         <Stat label="بازگشت به‌موقع" value={formatNumber(profile.stats.on_time_returns)} />
         <Stat label="بازگشت با تأخیر" value={formatNumber(profile.stats.late_returns)} />
@@ -56,21 +57,21 @@ export default async function ProfilePage() {
 
       <ProfileForm me={me} cities={cities} />
 
-      <section aria-labelledby="my-ratings" className="mt-8">
+      <section aria-labelledby="my-ratings" className="mt-10">
         <h2 id="my-ratings" className="type-h3 mb-3 text-ink">
           امتیازهای دریافتی
         </h2>
         {profile.ratings.length === 0 ? (
-          <p className="type-body-sm rounded-md border border-dashed border-border p-4 text-ink-muted">
+          <p className="type-body-sm border-y border-border py-4 text-ink-muted">
             هنوز امتیازی دریافت نکرده‌اید. پس از پایان امانت‌ها، طرف مقابل
             می‌تواند به شما امتیاز دهد.
           </p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col border-t border-border">
             {profile.ratings.map((rating) => (
               <li
                 key={rating.id}
-                className="rounded-md border border-border bg-surface p-4"
+                className="border-b border-border py-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -95,7 +96,7 @@ export default async function ProfilePage() {
         )}
       </section>
 
-      <p className="type-caption mt-6 text-ink-subtle">
+      <p className="type-caption mt-8 text-ink-subtle">
         عضو از {formatJalaliDate(profile.joined_at)} — شهر {profile.city.name_fa}
       </p>
     </Container>

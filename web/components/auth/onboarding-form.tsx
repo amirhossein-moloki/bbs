@@ -58,8 +58,9 @@ export function OnboardingForm({
   }
 
   return (
-    <div className="flex flex-col gap-5 rounded-md border border-border bg-surface p-6 shadow-card md:p-8">
-      <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <p className="eyebrow">یک قدم تا شروع</p>
         <h1 className="type-h2 text-ink">{copy.auth.onboardingTitle}</h1>
         <p className="type-body-sm text-ink-muted">{copy.auth.onboardingHint}</p>
       </div>

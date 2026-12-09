@@ -18,10 +18,12 @@ const tones = {
 
 export function Stat({ label, value, hint, tone = "default", className }: StatProps) {
   return (
-    <div className={cn("rounded-md border border-border bg-surface p-4", className)}>
+    <div className={cn("flex flex-col gap-1 border-t-2 border-border pt-3", className)}>
       <p className="type-caption text-ink-muted">{label}</p>
-      <p className={cn("type-h3 mt-1", tones[tone])}>{value}</p>
-      {hint ? <p className="type-caption mt-1 text-ink-muted">{hint}</p> : null}
+      <p className={cn("text-[2rem] leading-tight font-bold tabular-nums", tones[tone])}>
+        {value}
+      </p>
+      {hint ? <p className="type-caption text-ink-subtle">{hint}</p> : null}
     </div>
   );
 }

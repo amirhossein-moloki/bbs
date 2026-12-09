@@ -29,12 +29,12 @@ Implementation status:
 | Aspect | Spec |
 |---|---|
 | Purpose | Trigger an action (submit, confirm, navigate-as-action). Navigation uses links. |
-| Variants | `primary` (emerald fill, `on-primary` text), `secondary` (surface + border, ink text), `ghost` (transparent, ink-muted → ink on hover), `danger` (danger fill for destructive confirm) |
-| Sizes | `sm` h-9 px-3 `.type-label`; `md` h-11 px-4 `.type-label`; `lg` h-13 px-6 `.type-body` weight 500 |
-| States | Hover darkens fill (primary → `primary-hover`, danger → `danger-strong`, secondary/ghost → surface-muted); focus ring; disabled `bg-disabled text-disabled-text`; loading keeps label + adds spinner |
+| Variants | `primary` (emerald fill, `on-primary` text, `shadow-card`), `secondary` (surface + strong-border/50, ink text), `ghost` (transparent, ink-muted → ink on hover), `danger` (danger fill for destructive confirm), `inverse` (light `on-ink` fill + ink text, for forest surfaces), `onDark` (transparent outline with `on-ink` text, for forest surfaces) |
+| Sizes | `sm` h-9 px-3.5 `.type-label`; `md` h-11 px-5 `.type-label`; `lg` h-12 px-6 `.type-body` weight 500 |
+| States | Hover darkens fill (primary → `primary-hover`, danger → `danger-strong`, secondary/ghost → surface-muted), active mirrors hover; focus ring; disabled `bg-disabled text-disabled-text`; loading keeps label + adds spinner |
 | Interaction | One click = one action; loading sets `aria-busy` and blocks re-click; no press animation |
 | A11y | Native `<button type>`; icon-only is not allowed (use IconButton); label names the action |
-| Usage | Exactly one `primary` per view; `danger` at most once and never auto-focused |
+| Usage | Exactly one `primary` per view; `danger` at most once and never auto-focused. On forest bands use `inverse` (one) or `onDark`; never `primary`.
 
 ### IconButton / ButtonLink — ✅
 | Aspect | Spec |
@@ -58,7 +58,7 @@ Links inside paragraphs are underlined always (not color-only).
 | Aspect | Spec |
 |---|---|
 | Purpose | Single-line text, phone, number, search |
-| Anatomy | Label (above) → control (h-11, radius 8, surface, 1 px border) → hint/error (`.type-caption`) |
+| Anatomy | Label (above) → control (h-12, radius 8, surface, 1 px border) → hint/error (`.type-caption`) |
 | States | Focus: focus ring + border-primary; invalid: border-danger + message (`role="alert"` when it appears after submit); disabled; read-only (surface-muted) |
 | Interaction | `inputMode` per data type; Persian digits accepted for numeric, normalized server-side; never save on Enter except in search |
 | A11y | `label for`, `aria-invalid`, `aria-describedby` → hint + error; error text includes the field name |
@@ -112,10 +112,11 @@ Used for duration (15/30), dispute type, admin decision, filter chips where excl
 ## 4. Surfaces and Status
 
 ### Card — ✅
-`bg-surface border border-border rounded-md shadow-card`; padding 16 (mobile) / 24
-(desktop); optional header (title H3 + action), body, footer separated by a hairline.
-Interactive cards (whole row clickable) get hover surface-muted and a visible focus ring;
-never hover-only affordance — include a real link/button inside.
+`bg-surface border border-border rounded-md` (no default shadow, ADR-035); padding 20
+(mobile) / 24 (desktop); optional header (title H3 + action), body, footer separated by a
+hairline. Interactive cards (whole row clickable) get hover surface-muted and a visible
+focus ring; never hover-only affordance — include a real link/button inside. Not every
+section is a card: section headings above hairline rules are the default for app pages.
 
 ### Badge — ✅
 Pill, `.type-caption` weight 500, padding 2/8, optional 14 px icon.
@@ -175,7 +176,8 @@ Top bar (≥768): wordmark, links (کتابها، درخواستها، امان�
 IconButton with unread badge, avatar menu. Mobile: bottom tab bar (خانه، جستوجو،
 درخواستها، امانتها، پروفایل) + centered “+” for listing a book. Active item =
 primary text/icon + primary-soft pill. `aria-current="page"`; labels always visible (icon
-+ text), height 56 + safe-area. Admin sidebar: 240 px, collapsible drawer <1024.
++ text), height 56 + safe-area. Admin rail: forest surface, 264 px ≥768, wrapped nav
++below.
 
 ### Pagination — ✅
 Catalog: “بیشتر” button on mobile, numbered pages ≥768 (prev/next with labels, current
@@ -193,9 +195,17 @@ Lucide `Loader2` spin, currentColor, sizes 16/20/24; always paired with text or
 final layout to avoid shift. `aria-hidden`; the region announces “در حال بارگذاری…”.
 
 ### EmptyState — ✅
-Centered block: 40 px lucide icon in primary-soft circle → title (`.type-h3`-lite, weight
-700) → hint (`.type-body-sm`, ink-muted) → optional action (primary or link). Dashed
-border container optional for in-card use. Copy per UI_GUIDELINES §4.
+Centered block: 56 px pill (`surface-muted`) holding a 24 px lucide icon in primary →
+title (`.type-h3`) → hint (`.type-body`, ink-muted, max ~28 rem) → optional action.
+Solid hairline border (no dashed), generous vertical padding (48/64). Copy per
+UI_GUIDELINES §4. Disputes, chats, lists, and payment states all use this one component.
+
+### StatePage — ✅
+Full-page status shell for errors, 403/404, suspension, and payment outcomes: branded
+header (logo) → eyebrow → giant ghost status code (`.type-display`, `border-strong`) →
+title (`.type-h2`) + description → footer note → action row above a hairline. Replaces
+one-off centered boxes; navigation actions use links, never dead buttons. The title is
+the page's single H1.
 
 ### ErrorState — ✅
 Same anatomy as EmptyState with a danger-tinted icon, friendly message, “تلاش دوباره”
@@ -248,8 +258,8 @@ export is an action in the toolbar (admin ledger/report pages only).
 ### BookCard — ✅
 Cover 3:4 (`next/image`, surface-muted placeholder), title 2 lines, author 1 line,
 condition badge, city + duration meta, owner rating snippet, availability state
-(“در دسترس” / “امانت رفته”). Whole card links to detail; hover = card shadow + cover
-overlay 6%. Never shows owner phone.
+(“در دسترس” / “امانت رفته”). Whole card links to detail; hover lifts the cover
+(`-translate-y-1` + `shadow-lift`, ~300 ms). Never shows owner phone.
 
 ### BookGallery — ✅
 Main image (4:3 or 3:4 frame, surface-muted) + thumbnail strip (up to 3); arrows on
@@ -268,9 +278,11 @@ drag-only); progress per file; errors for type/size (≤5 MB, jpg/png/webp); cam
 on mobile. Files are selected locally; upload happens on submit via the storage adapter.
 
 ### FeeNotice — ✅
-Card: “۲۰٬۰۰۰ تومان مشارکت” (from settings, displayed value snapshotted server-side),
-split lines (سهم صندوق / سهم پلتفرم), refund rule (“تا پیش از ثبت تحویل قابل استرداد”).
-Tones: info on listing/detail, primary emphasis before payment. Never implies insurance.
+Receipt-style panel: header row “۲۰٬۰۰۰ تومان مشارکت” (from settings, displayed value
+snapshotted server-side) with shield icon, hairline below, then the explanation as a
+body row. Refund rule (“تا پیش از ثبت تحویل قابل استرداد”). Never implies insurance.
+The split lines (سهم صندوق / سهم پلتفرم) are shown on payment screens, not repeated in
+every listing card.
 
 ### StatusBadge — ✅
 Single source of truth mapping status → label/tone/icon (UI_GUIDELINES §6). Used for

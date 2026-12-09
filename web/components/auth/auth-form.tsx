@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Smartphone } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CodeInput } from "@/components/ui/code-input";
@@ -76,13 +76,13 @@ export function AuthForm({ next }: { next: string }) {
     }
   }
 
-  async function verify() {
+  async function verify(entered = code) {
     setError(null);
     setBusy(true);
     try {
       const result = await apiFetch<VerifyResponse>("/api/v1/auth/otp/verify", {
         method: "POST",
-        body: { challenge_id: challengeId, code },
+        body: { challenge_id: challengeId, code: entered },
       });
       const target = result.onboarded ? next : `/onboarding?next=${encodeURIComponent(next)}`;
       router.push(target);
@@ -106,12 +106,12 @@ export function AuthForm({ next }: { next: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-5 rounded-md border border-border bg-surface p-6 shadow-card md:p-8">
-      <div className="flex flex-col gap-1">
-        <span className="flex size-11 items-center justify-center rounded-pill bg-primary-soft text-primary-hover">
-          <Smartphone aria-hidden className="size-5" />
-        </span>
-        <h1 className="type-h2 mt-2 text-ink">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <p className="eyebrow">
+          {step === "phone" ? "ورود یا ثبت‌نام" : "کد پیامکی"}
+        </p>
+        <h1 className="type-h2 text-ink">
           {step === "phone" ? copy.auth.title : copy.auth.otpStepTitle}
         </h1>
         <p className="type-body-sm text-ink-muted">
@@ -172,7 +172,7 @@ export function AuthForm({ next }: { next: string }) {
               setCode(value);
               setError(null);
             }}
-            onComplete={() => void verify()}
+            onComplete={(value) => void verify(value)}
             autoFocus
             hint={
               expiresIn > 0
@@ -216,10 +216,7 @@ export function AuthForm({ next }: { next: string }) {
 
       <div className="rounded-md border border-warning/30 bg-warning-soft p-3">
         <p className="type-label text-warning">{copy.auth.mockTitle}</p>
-        <p className="type-caption mt-1 text-ink-muted">
-          {copy.auth.mockBody} برای آزمایش خطای پیامک، از شماره‌ای استفاده کنید
-          که به ۰۰۰۰ ختم می‌شود.
-        </p>
+        <p className="type-caption mt-1 text-ink-muted">{copy.auth.mockBody}</p>
       </div>
       <p className="type-caption text-ink-subtle">
         <Link href="/privacy" className="underline underline-offset-4 hover:text-ink">

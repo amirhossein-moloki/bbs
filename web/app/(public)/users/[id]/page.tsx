@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BookOpen, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { BookCard } from "@/components/domain/book-card";
 import { Stars } from "@/components/common/stars";
@@ -33,53 +33,53 @@ export default async function PublicProfilePage({
 
   return (
     <Container className="py-8 md:py-12">
-      <div className="mx-auto flex max-w-3xl flex-col gap-8">
-        <section className="flex flex-wrap items-center gap-4 rounded-md border border-border bg-surface p-5">
-          <Avatar name={profile.display_name} src={profile.avatar_url} size="lg" />
-          <div className="min-w-0 flex-1">
-            <h1 className="type-h2 text-ink">{profile.display_name}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 type-body-sm text-ink-muted">
-              <span className="inline-flex items-center gap-1">
-                <MapPin aria-hidden className="size-4" />
-                {profile.city.name_fa}
-              </span>
-              <span>
-                عضو از <JalaliDate value={profile.joined_at} style="short" />
-              </span>
-              <Stars
-                value={profile.stats.avg_rating}
-                count={profile.stats.rating_count}
-              />
+      <div className="mx-auto flex max-w-3xl flex-col gap-9">
+        <header className="flex flex-col gap-5 border-b border-border pb-8">
+          <div className="flex flex-wrap items-center gap-4">
+            <Avatar name={profile.display_name} src={profile.avatar_url} size="lg" />
+            <div className="min-w-0 flex-1">
+              <p className="eyebrow">پروفایل عمومی</p>
+              <h1 className="type-h1 mt-1 text-ink">{profile.display_name}</h1>
             </div>
           </div>
-        </section>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 type-body-sm text-ink-muted">
+            <span className="inline-flex items-center gap-1">
+              <MapPin aria-hidden className="size-4" />
+              {profile.city.name_fa}
+            </span>
+            <span>
+              عضو از <JalaliDate value={profile.joined_at} style="short" />
+            </span>
+            <Stars value={profile.stats.avg_rating} count={profile.stats.rating_count} />
+          </div>
+        </header>
 
         <section aria-labelledby="trust-stats">
-          <h2 id="trust-stats" className="type-h3 mb-3 text-ink">
+          <h2 id="trust-stats" className="type-label mb-3 text-ink">
             سابقهٔ امانت
           </h2>
           {hasHistory ? (
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <dl className="grid grid-cols-2 border-y border-border sm:grid-cols-4 sm:divide-x sm:divide-border">
               {[
                 { label: "امانت تکمیل‌شده", value: profile.stats.completed_loans },
                 { label: "بازگشت به‌موقع", value: profile.stats.on_time_returns },
                 { label: "بازگشت با تأخیر", value: profile.stats.late_returns },
                 { label: "امتیاز میانگین", value: profile.stats.avg_rating ?? 0, rating: true },
               ].map((stat) => (
-                <div key={stat.label} className="rounded-md border border-border bg-surface p-3">
-                  <dt className="type-caption text-ink-muted">{stat.label}</dt>
-                  <dd className="type-h3 mt-1 text-ink">
+                <div key={stat.label} className="px-4 py-5 text-center">
+                  <dd className="type-h2 text-ink">
                     {stat.rating
                       ? profile.stats.rating_count
                         ? `${stat.value.toLocaleString("fa-IR", { maximumFractionDigits: 1 })} از ۵`
                         : "—"
                       : formatNumber(stat.value)}
                   </dd>
+                  <dt className="type-caption mt-1 text-ink-muted">{stat.label}</dt>
                 </div>
               ))}
             </dl>
           ) : (
-            <p className="type-body-sm rounded-md border border-dashed border-border p-4 text-ink-muted">
+            <p className="type-body-sm border-y border-border py-4 text-ink-muted">
               این کاربر هنوز سابقهٔ امانت تکمیل‌شده‌ای ندارد.
             </p>
           )}
@@ -91,18 +91,16 @@ export default async function PublicProfilePage({
           ) : null}
         </section>
 
-        <section aria-labelledby="profile-ratings">
-          <h2 id="profile-ratings" className="type-h3 mb-3 text-ink">
+        <section aria-labelledby="profile-ratings" className="border-t border-border pt-6">
+          <h2 id="profile-ratings" className="type-label mb-3 text-ink">
             امتیازها
           </h2>
           {profile.ratings.length === 0 ? (
-            <p className="type-body-sm rounded-md border border-dashed border-border p-4 text-ink-muted">
-              هنوز امتیازی ثبت نشده است.
-            </p>
+            <p className="type-body-sm text-ink-muted">هنوز امتیازی ثبت نشده است.</p>
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="divide-y divide-border border-t border-border">
               {profile.ratings.map((rating) => (
-                <li key={rating.id} className="rounded-md border border-border bg-surface p-4">
+                <li key={rating.id} className="py-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Stars value={rating.stars} showValue={false} />
                     <span className="type-caption text-ink-subtle">
@@ -118,17 +116,23 @@ export default async function PublicProfilePage({
           )}
         </section>
 
-        <section aria-labelledby="profile-listings">
-          <h2 id="profile-listings" className="type-h3 mb-3 flex items-center gap-2 text-ink">
-            <BookOpen aria-hidden className="size-5 text-ink-muted" />
-            کتاب‌های فعال
-          </h2>
+        <section aria-labelledby="profile-listings" className="border-t border-border pt-6">
+          <div className="mb-4 flex items-baseline justify-between gap-3">
+            <h2 id="profile-listings" className="type-label text-ink">
+              کتاب‌های فعال
+            </h2>
+            {profile.listings.length > 0 ? (
+              <span className="type-caption text-ink-subtle">
+                {formatNumber(profile.listings.length)} کتاب
+              </span>
+            ) : null}
+          </div>
           {profile.listings.length === 0 ? (
-            <p className="type-body-sm rounded-md border border-dashed border-border p-4 text-ink-muted">
+            <p className="type-body-sm text-ink-muted">
               این کاربر کتاب فعالی برای امانت ندارد.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
               {profile.listings.map((book) => (
                 <BookCard key={book.id} book={book} />
               ))}
@@ -136,7 +140,7 @@ export default async function PublicProfilePage({
           )}
         </section>
 
-        <p className="type-caption text-ink-subtle">
+        <p className="type-caption border-t border-border pt-5 text-ink-subtle">
           شمارهٔ تماس و اطلاعات خصوصی در این صفحه نمایش داده نمی‌شود. گفت‌وگو
           فقط در چارچوب درخواست و امانت ممکن است.
         </p>

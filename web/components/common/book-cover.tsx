@@ -24,10 +24,19 @@ export function BookCover({ title, src, className }: BookCoverProps) {
           className="size-full object-cover"
         />
       ) : (
-        <div className="flex size-full flex-col items-center justify-center gap-2 p-3 text-center text-ink-subtle">
-          <BookOpen aria-hidden className="size-8" />
-          <span className="type-caption line-clamp-3">{title}</span>
-        </div>
+        <>
+          <span
+            aria-hidden
+            className="absolute inset-y-0 start-0 w-1.5 bg-primary/85"
+          />
+          <div className="flex size-full flex-col items-center justify-center gap-3 px-4 ps-5 text-center">
+            <span aria-hidden className="h-px w-8 bg-border-strong" />
+            <span className="type-body line-clamp-4 font-bold leading-7 text-ink">
+              {title}
+            </span>
+            <BookOpen aria-hidden className="size-5 text-ink-subtle" />
+          </div>
+        </>
       )}
     </div>
   );

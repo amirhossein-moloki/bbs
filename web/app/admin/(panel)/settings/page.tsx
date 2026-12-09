@@ -11,10 +11,11 @@ export default async function AdminSettingsPage() {
   const settings = getSettings(admin);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
+    <div className="flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-1.5 border-b border-border pb-6">
+        <p className="eyebrow">پیکربندی</p>
         <h1 className="type-h2 text-ink">تنظیمات سامانه</h1>
-        <p className="type-body-sm mt-1 text-ink-muted">
+        <p className="type-body-sm text-ink-muted">
           این مقادیر قواعد مالی و مهلت‌های کل سامانه را کنترل می‌کنند. برای تغییرات حساس، پیش از
           ذخیره پیش‌نمایش تفاوت‌ها را بررسی کنید.
         </p>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import {
+  ArrowLeft,
   Bell,
   BookMarked,
   BookOpenCheck,
@@ -46,8 +47,9 @@ export default async function DashboardPage() {
   const urgent = openLoans.data.filter((loan) => loan.next_action);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
+        eyebrow="داشبورد"
         title={`سلام، ${me.display_name}`}
         description="وضعیت امانت‌ها، درخواست‌ها و کارهای امروز شما در یک نگاه."
         actions={
@@ -71,7 +73,7 @@ export default async function DashboardPage() {
 
       <section
         aria-label="خلاصهٔ فعالیت"
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4"
       >
         <Stat
           label="امانت‌های فعال"
@@ -113,8 +115,8 @@ export default async function DashboardPage() {
         </section>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <section className="flex flex-col gap-3">
+      <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr]">
+        <section className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="type-h3 text-ink">درخواست‌های دریافتی</h2>
             <Link
@@ -125,7 +127,7 @@ export default async function DashboardPage() {
             </Link>
           </div>
           {incoming.data.length > 0 ? (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               {incoming.data.map((request) => (
                 <RequestCard key={request.id} request={request} />
               ))}
@@ -144,10 +146,10 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <div className="flex flex-col gap-4">
-          <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-8">
+          <section className="flex flex-col gap-2">
             <h2 className="type-h3 text-ink">میان‌بُرها</h2>
-            <div className="grid gap-2">
+            <div className="flex flex-col border-y border-border">
               <Shortcut
                 href="/my-books"
                 icon={BookMarked}
@@ -183,7 +185,7 @@ export default async function DashboardPage() {
             </div>
           </section>
           {openLoans.data.length === 0 ? (
-            <section className="rounded-md border border-dashed border-border bg-surface p-5">
+            <section className="border border-border bg-surface-muted p-5">
               <p className="type-body font-medium text-ink">هنوز امانتی ندارید</p>
               <p className="type-body-sm mt-1 text-ink-muted">
                 با «ثبت کتاب» اولین نسخه را برای امانت بگذارید یا از فهرست
@@ -211,15 +213,17 @@ function Shortcut({
   return (
     <Link
       href={href}
-      className="flex items-center gap-3 rounded-md border border-border bg-surface p-3 hover:bg-surface-muted"
+      className="group flex items-center gap-3 border-t border-border py-3.5 first:border-t-0 hover:text-ink"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-primary-soft text-primary-hover">
-        <Icon aria-hidden className="size-5" />
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="type-body font-medium text-ink">{title}</span>
+      <Icon aria-hidden className="size-4 shrink-0 text-ink-subtle group-hover:text-primary" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="type-body-sm font-medium text-ink">{title}</span>
         <span className="type-caption truncate text-ink-muted">{hint}</span>
       </span>
+      <ArrowLeft
+        aria-hidden
+        className="size-3.5 shrink-0 text-ink-subtle transition-transform group-hover:-translate-x-0.5"
+      />
     </Link>
   );
 }

@@ -20,14 +20,18 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-3 rounded-md border border-dashed border-border bg-surface p-8 text-center",
+        "flex flex-col items-center gap-4 rounded-md border border-border bg-surface px-6 py-12 text-center md:py-16",
         className,
       )}
     >
-      <Icon aria-hidden className="size-10 text-ink-subtle" />
-      <p className="type-body font-medium text-ink">{title}</p>
-      {hint ? <p className="type-body-sm text-ink-muted">{hint}</p> : null}
-      {action ? <div className="mt-2">{action}</div> : null}
+      <span className="flex size-14 items-center justify-center rounded-pill bg-surface-muted text-primary">
+        <Icon aria-hidden className="size-6" />
+      </span>
+      <div className="flex max-w-md flex-col gap-1.5">
+        <p className="type-h3 text-ink">{title}</p>
+        {hint ? <p className="type-body text-ink-muted">{hint}</p> : null}
+      </div>
+      {action ? <div className="mt-1">{action}</div> : null}
     </div>
   );
 }

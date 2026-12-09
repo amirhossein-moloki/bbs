@@ -35,10 +35,10 @@ is intentional (e.g., select chevron at the inline end).
 
 | Container | Max width | Horizontal padding (mobile → desktop) | Used by |
 |---|---|---|---|
-| App shell | 1120 px | 16 → 24 | All authenticated pages, catalog |
+| App shell | 1200 px | 16 → 32 | All authenticated pages, catalog, public bands |
 | Reading | 720 px | 16 → 24 | Legal pages, long descriptions, dispute detail text |
 | Form | 560 px | 16 → 24 | Onboarding, book form, settings forms |
-| Auth | 400 px | 16 | OTP/login card |
+| Auth | 420 px | 16 | OTP/login form (the aside is a separate forest pane ≥1024) |
 
 The app shell centers the container and reserves the bottom tab bar (mobile) or the
 sidebar (desktop) — see §5.
@@ -47,13 +47,16 @@ sidebar (desktop) — see §5.
 
 Every page follows the same skeleton:
 
-1. **Page header** — title (H2), optional subtitle/`type-lead`, optional back control,
-   primary action aligned to the inline end.
-2. **Content** — 24–32 px below header.
-3. **Sections** — 24 px between segments on app pages; 40–64 px on public pages.
+1. **Page header** — eyebrow label (optional) above the title, title (H2), optional
+   subtitle/`type-lead`, optional back control, primary action aligned to the inline
+   end, closed by a hairline rule (`border-b`).
+2. **Content** — 32–40 px below header.
+3. **Sections** — 32–40 px between segments on app pages; 40–64 px on public pages.
+   Section headings may sit above a hairline rule; do not wrap every section in a card.
 
 App pages: `py-6` top (after the shell's top bar) and `pb-24` on mobile to clear the
-bottom tab bar. Public pages use `py-12` (mobile) / `py-16` (desktop).
+bottom tab bar. Public pages use `py-12` (mobile) / `py-16` (desktop); landing bands use
+`py-14` / `py-20`.
 
 ## 4. Grid and Media
 
@@ -71,23 +74,28 @@ bottom tab bar. Public pages use `py-12` (mobile) / `py-16` (desktop).
 | Breakpoint | Navigation | Shell |
 |---|---|---|
 | < 768 | Bottom tab bar: خانه، جستوجو، درخواستها، امانتها، پروفایل. Top bar: page title + notifications. | Content full width, `pb-20` for tab bar |
-| ≥ 768 | Top bar with logo, nav links, notifications, avatar menu | Content in 1120 container |
-| ≥ 1024 | Optional fixed sidebar (admin console) | Sidebar 240 px + content; admin only |
+| ≥ 768 | Top bar with logo, nav links, notifications, avatar menu | Content in 1200 container |
+| ≥ 1024 | Optional fixed sidebar (admin console) | Sidebar 264 px + content; admin only |
 
-- Admin console always uses the sidebar layout ≥1024; below that it collapses into a
-  sheet drawer.
-- Sticky elements: top bar (app), page-header action row on loan detail. Max one sticky
-  element per page.
+- Admin console uses the forest rail at `md`+ (264 px, sticky, full height) with a
+  sticky workspace header; below `md` the rail becomes a wrapped horizontal nav under
+  the logo — no hidden horizontal scroll and no drawer state.
+- Auth is a split screen: forest aside (brand statement) ≥`lg`, form pane 420 px;
+  below `lg` the aside is hidden and the form is the whole page.
+- Public legal/how-it-works pages use a sticky contents rail (220 px) at `lg`.
+- Sticky elements: top bar (app), page-header action row on loan detail, contents rail.
+  Max one sticky element per page region.
 - The bottom tab bar is 56 px tall plus safe-area inset; content never hides behind it.
 
 ## 6. Component Internal Layout
 
-- **Cards**: padding 16 (mobile) / 24 (desktop); title → 8 → body; footer separated by
+- **Cards**: padding 20 (mobile) / 24 (desktop); title → 8 → body; footer separated by
   1 px `border-border` with 16 top padding.
-- **Form fields**: label → 6 → control → 4 → hint/error. Field-to-field gap 20.
-- **Buttons**: height 36/44/52 (sm/md/lg); inner inline padding 12/16/24; icon gap 8.
+- **Form fields**: label → 6 → control (48 px) → 4 → hint/error. Field-to-field gap 20.
+- **Buttons**: height 36/44/48 (sm/md/lg); inner inline padding 14/20/24; icon gap 8.
 - **List rows**: 12/16 vertical padding, 16 inline; leading avatar 40, trailing control
   aligned to inline end; hairline `border-border` between rows, none after the last.
+  Shortcut/meta rows may use dividers instead of tiles (ADR-035).
 - **Tables** (admin): row height 44; header `type-label` on `surface-muted`; cell padding
   12/16; numeric columns `tabular-nums` and end-aligned.
 
@@ -97,13 +105,16 @@ bottom tab bar. Public pages use `py-12` (mobile) / `py-16` (desktop).
 |---|---|---|
 | `radius-sm` | 8 px | Inputs, buttons, badges (rectangular ones), images thumbnails |
 | `radius-md` | 12 px | Cards, alerts, modals, sheets, dropdowns |
+| `radius-lg` | 18 px | Reserved for large media/hero frames; not used by default components |
 | `radius-pill` | 999 px | Status badges, chips, avatars |
 | `border` | 1 px `--border` | Cards, inputs, dividers |
-| `shadow-card` | `0 1px 2px rgb(35 33 28 / .06)` | Cards at rest |
-| `shadow-modal` | `0 8px 24px rgb(35 33 28 / .08)` | Modals, sheets, dropdowns, toasts |
+| `shadow-card` | `0 1px 2px rgb(23 28 25 / .05)` | Primary buttons, book covers |
+| `shadow-lift` | `0 22px 44px -28px rgb(23 28 25 / .35)` | Hover state of book cards only |
+| `shadow-modal` | `0 18px 48px -24px rgb(23 28 25 / .28)` | Modals, sheets, dropdowns, toasts |
 
-Elevation is quiet: cards sit on the neutral paper ground with a hairline border and the tiny card shadow.
-Modals are the only strong overlay, paired with `--overlay` backdrop.
+Elevation is quiet: cards sit on the neutral paper ground with a hairline border and no
+default shadow; lift appears only as hover feedback on book cards. Modals are the only
+strong overlay, paired with `--overlay` backdrop.
 
 ## 8. Z-Index Scale
 

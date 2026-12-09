@@ -47,8 +47,9 @@ export default async function AdminDisputeDetailPage({
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
+          <p className="eyebrow">پروندهٔ اختلاف</p>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="type-h2 text-ink">اختلاف {dispute.id}</h1>
+            <h1 className="type-h1 text-ink">اختلاف {dispute.id}</h1>
             <StatusBadge meta={status.dispute(dispute.status)} />
             <StatusBadge meta={status.disputeType(dispute.type)} />
           </div>
@@ -108,13 +109,13 @@ export default async function AdminDisputeDetailPage({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-          <h2 className="type-h3 text-ink">شرح اختلاف</h2>
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="flex flex-col gap-2 border-t border-border pt-4">
+          <h2 className="type-label text-ink">شرح اختلاف</h2>
           <p className="type-body whitespace-pre-line text-ink-muted">{dispute.description}</p>
         </section>
-        <section className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-          <h2 className="type-h3 text-ink">طرفین و سقف جبران</h2>
+        <section className="flex flex-col gap-2 border-t border-border pt-4">
+          <h2 className="type-label text-ink">طرفین و سقف جبران</h2>
           <div className="flex flex-col gap-2 type-body-sm">
             <div>
               <p className="type-caption text-ink-muted">صاحب کتاب</p>
@@ -144,8 +145,8 @@ export default async function AdminDisputeDetailPage({
         </section>
       </div>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="type-h3 text-ink">مدارک</h2>
+      <section className="flex flex-col gap-3 border-t border-border pt-4">
+        <h2 className="type-label text-ink">مدارک</h2>
         {dispute.evidence.length === 0 ? (
           <p className="type-body-sm text-ink-muted">مدرکی پیوست نشده است.</p>
         ) : (
@@ -171,8 +172,8 @@ export default async function AdminDisputeDetailPage({
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="type-h3 text-ink">روند پرونده</h2>
+      <section className="flex flex-col gap-3 border-t border-border pt-4">
+        <h2 className="type-label text-ink">روند پرونده</h2>
         <ol className="relative flex flex-col gap-3 border-s border-border ps-4">
           {dispute.timeline.map((event) => (
             <li key={event.id} className="flex flex-col gap-0.5">

@@ -31,8 +31,9 @@ export function Input({
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : hint ? hintId : undefined}
         className={cn(
-          "type-body h-11 w-full rounded-sm border bg-surface px-3 text-ink",
+          "type-body h-12 w-full rounded-sm border bg-surface px-3.5 text-ink transition-colors",
           "placeholder:text-ink-subtle",
+          "focus:border-primary",
           "disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-text",
           error ? "border-danger" : "border-border",
           className,

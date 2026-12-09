@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { InfoPage } from "@/components/layout/info-page";
 import { LinkButton } from "@/components/common/link-button";
+import { getViewer } from "@/lib/server/auth";
 
 export const metadata: Metadata = {
   title: "چطور کار می‌کند",
   description: "فرایند کامل امانت کتاب در آرام: درخواست، پذیرش، پرداخت، تحویل، بازگشت و اختلاف.",
 };
 
-export default function HowItWorksPage() {
+export default async function HowItWorksPage() {
+  const viewer = await getViewer();
   return (
     <InfoPage
       title="چطور کار می‌کند؟"
@@ -65,8 +67,8 @@ export default function HowItWorksPage() {
     >
       <div className="flex flex-wrap gap-2 border-t border-border pt-6">
         <LinkButton href="/books">مرور کتاب‌ها</LinkButton>
-        <LinkButton href="/auth" variant="secondary">
-          ورود / ثبت‌نام
+        <LinkButton href={viewer ? "/dashboard" : "/auth"} variant="secondary">
+          {viewer ? "داشبورد من" : "ورود / ثبت‌نام"}
         </LinkButton>
         <Link
           href="/lending-rules"

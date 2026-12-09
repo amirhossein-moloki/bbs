@@ -39,21 +39,26 @@ export default async function AdminAuditLogPage({
   const result = listAudit(admin, { q, action: actionFilter, page, limit: 30 });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1.5">
+        <p className="eyebrow">ردپای اقدامات</p>
         <h1 className="type-h2 text-ink">گزارش ممیزی</h1>
-        <p className="type-body-sm mt-1 text-ink-muted">
+        <p className="type-body-sm text-ink-muted">
           هر اقدام مدیریتی با عامل، هدف، مقدار قبلی و جدید و شناسهٔ درخواست ثبت می‌شود.
         </p>
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-2" aria-label="فیلتر گزارش ممیزی">
+      <form
+        method="get"
+        className="flex flex-wrap items-end gap-3 border-y border-border py-4"
+        aria-label="فیلتر گزارش ممیزی"
+      >
         <label className="flex flex-col gap-1">
           <span className="type-caption text-ink-muted">جست‌وجو (عامل، هدف، اقدام)</span>
           <input
             name="q"
             defaultValue={q}
-            className="type-body-sm h-10 w-64 rounded-sm border border-border bg-surface px-3 text-ink"
+            className="type-body-sm h-11 w-64 rounded-sm border border-border bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -61,7 +66,7 @@ export default async function AdminAuditLogPage({
           <select
             name="action"
             defaultValue={actionFilter}
-            className="type-body-sm h-10 rounded-sm border border-border bg-surface px-2 text-ink"
+            className="type-body-sm h-11 rounded-sm border border-border bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           >
             {ACTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -70,22 +75,25 @@ export default async function AdminAuditLogPage({
             ))}
           </select>
         </label>
-        <button type="submit" className="type-body-sm h-10 rounded-sm bg-primary px-4 text-on-primary">
+        <button
+          type="submit"
+          className="type-body-sm h-11 rounded-sm bg-primary px-4 text-on-primary hover:bg-primary-hover"
+        >
           اعمال
         </button>
         {q || actionFilter !== "all" ? (
-          <Link href="/admin/audit-log" className="type-body-sm pb-2.5 text-ink-muted hover:text-ink">
+          <Link href="/admin/audit-log" className="type-body-sm pb-3.5 text-ink-muted hover:text-ink">
             پاک‌کردن
           </Link>
         ) : null}
       </form>
 
-      <div className="overflow-x-auto rounded-md border border-border">
-        <table className="w-full min-w-[940px] border-collapse bg-surface">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[940px] border-collapse">
           <thead>
-            <tr className="border-b border-border bg-surface-muted">
+            <tr className="border-b border-border-strong">
               {["تاریخ", "عامل", "اقدام", "هدف", "قبل", "بعد", "شناسهٔ درخواست"].map((head) => (
-                <th key={head} scope="col" className="type-caption px-3 py-2 text-start font-medium text-ink-muted">
+                <th key={head} scope="col" className="type-caption px-3 py-2.5 text-start font-medium text-ink-muted">
                   {head}
                 </th>
               ))}
@@ -94,13 +102,13 @@ export default async function AdminAuditLogPage({
           <tbody>
             {result.data.length === 0 ? (
               <tr>
-                <td colSpan={7} className="type-body-sm px-3 py-8 text-center text-ink-muted">
+                <td colSpan={7} className="type-body-sm px-3 py-10 text-center text-ink-muted">
                   ردیفی با این فیلتر وجود ندارد.
                 </td>
               </tr>
             ) : (
               result.data.map((entry) => (
-                <tr key={entry.id} className="border-b border-border align-top last:border-0">
+                <tr key={entry.id} className="border-b border-border align-top">
                   <td className="type-caption whitespace-nowrap px-3 py-3 text-ink-muted">
                     <JalaliDate value={entry.created_at} style="datetime" />
                   </td>

@@ -94,7 +94,10 @@ for lists. Pagination: “بیشتر” on mobile; numbered pages at ≥768; adm
 
 Rules: every destructive action uses ConfirmDialog; the confirm button names the action;
 initial focus is on cancel; no destructive default; success and failure both produce a
-clear state change (toast + page update).
+clear state change (toast + page update). Secondary and destructive triggers are quiet
+(`secondary`/`ghost` with danger text) — the danger fill belongs inside the confirmation
+dialog, not on the list page. Closed or terminal surfaces remove dead controls entirely
+(e.g. a finished chat has no composer) instead of rendering disabled forms.
 
 ## 6. Status Language
 
@@ -123,9 +126,12 @@ tables; end users never do.
 
 ## 7. Admin UX
 
-- Dense but readable: 14 px base, 36 px controls, 44 px rows. Sidebar by role; a role
-  banner («پشتیبان — دسترسی محدود») is always visible.
+- Dense but readable: 14 px base, 36 px controls, 44 px rows. Forest rail ≥`md` with nav
+  by role; a role banner («پشتیبان — دسترسی محدود») is always visible.
 - Search and filters at the top of every list; filters persist in the URL.
+- Local/test SMS copy must describe the actual mock: the code goes to the mock SMS
+  provider and is read from the test tooling; never claim “the code is always 123456” or
+  that no SMS is stored. Production copy stays provider-neutral.
 - Phone is masked (`۰۹۱۲***۴۵۶۷`) with a reveal action that is audited and requires a
   reason where the capability requires it (admin).
 - Ledger views: running balance, Jalali date range, type filter, CSV export. Ledger rows

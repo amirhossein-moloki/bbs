@@ -104,8 +104,8 @@ export function ProfileForm({
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-4 rounded-md border border-border bg-surface p-4">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-4 border-y border-border py-4">
         <Avatar name={displayName || me.display_name} src={avatarUrl} size="lg" />
         <div className="flex flex-col gap-1">
           <p className="type-label text-ink">تصویر پروفایل</p>
@@ -193,7 +193,7 @@ export function ProfileForm({
 
       <section
         aria-labelledby="account-security"
-        className="mt-2 flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
+        className="flex flex-col gap-3 border-t border-border pt-6"
       >
         <h2 id="account-security" className="type-h3 text-ink">
           حساب و نشست

@@ -53,8 +53,9 @@ export default async function AdminBookDetailPage({
             <BookCover title={book.title} src={book.cover_url} />
           </span>
           <div className="flex flex-col gap-1">
+            <p className="eyebrow">نسخهٔ کتاب</p>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="type-h2 text-ink">{book.title}</h1>
+              <h1 className="type-h1 text-ink">{book.title}</h1>
               <StatusBadge meta={status.book(book.status)} />
             </div>
             <p className="type-body-sm text-ink-muted">{book.author}</p>
@@ -94,20 +95,20 @@ export default async function AdminBookDetailPage({
           {book.images.length > 0 ? (
             <BookGallery title={book.title} images={book.images} />
           ) : (
-            <div className="rounded-md border border-border bg-surface-muted p-6 text-center">
+            <div className="border-y border-border bg-surface-muted p-6 text-center">
               <p className="type-body-sm text-ink-muted">تصویری برای این کتاب ثبت نشده است.</p>
             </div>
           )}
           {book.description ? (
             <div className="flex flex-col gap-1">
-              <h2 className="type-h3 text-ink">توضیحات</h2>
+              <h2 className="type-label text-ink">توضیحات</h2>
               <p className="type-body whitespace-pre-line text-ink-muted">{book.description}</p>
             </div>
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
-          <h2 className="type-h3 text-ink">اطلاعات</h2>
+        <div className="flex flex-col gap-3 border-y border-border py-4">
+          <h2 className="type-label text-ink">اطلاعات</h2>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 type-body-sm">
             <dt className="text-ink-muted">شناسهٔ کتاب</dt>
             <dd className="text-ink" dir="ltr">

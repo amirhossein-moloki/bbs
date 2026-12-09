@@ -15,9 +15,11 @@
  * Light theme only in MVP (ADR-022). Palette values are the approved
  * emerald system of ADR-034; the dark-theme token values are documented
  * in docs/07-design/COLOR_PALETTE.md and intentionally not applied yet.
+ * ADR-035 adds the forest (deep ink-green) editorial surface used for
+ * full-bleed bands and the admin rail.
  */
 :root {
-  /* primitives — Light theme (ADR-034) */
+  /* primitives — Light theme (ADR-034, ADR-035) */
   --paper: #f7f8f7;
   --paper-deep: #ecefec;
   --surface-white: #ffffff;
@@ -29,6 +31,11 @@
   --emerald: #176b55;
   --emerald-hover: #12563f;
   --emerald-soft: #e3f0ea;
+  --forest: #10241d;
+  --forest-raised: #17332a;
+  --on-forest: #f3f6f1;
+  --on-forest-muted: rgb(243 246 241 / 0.68);
+  --forest-border: rgb(243 246 241 / 0.16);
   --success: #2c7549;
   --success-soft: #e4f0e7;
   --warning: #8a5a12;
@@ -60,6 +67,11 @@
   --accent: var(--emerald);
   --accent-strong: var(--emerald-hover);
   --accent-soft: var(--emerald-soft);
+  --surface-ink: var(--forest);
+  --surface-ink-raised: var(--forest-raised);
+  --text-on-ink: var(--on-forest);
+  --text-on-ink-muted: var(--on-forest-muted);
+  --border-on-ink: var(--forest-border);
 }
 
 @theme inline {
@@ -98,13 +110,20 @@
   --color-disabled-text: var(--disabled-text);
   --color-overlay: var(--overlay);
   --color-hover: var(--hover-overlay);
+  --color-surface-ink: var(--surface-ink);
+  --color-surface-ink-raised: var(--surface-ink-raised);
+  --color-on-ink: var(--text-on-ink);
+  --color-on-ink-muted: var(--text-on-ink-muted);
+  --color-on-ink-border: var(--border-on-ink);
 
   --radius-sm: 8px;
   --radius-md: 12px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 1px 2px rgb(23 28 25 / 0.06);
-  --shadow-modal: 0 8px 24px rgb(23 28 25 / 0.08);
+  --shadow-card: 0 1px 2px rgb(23 28 25 / 0.05);
+  --shadow-lift: 0 22px 44px -28px rgb(23 28 25 / 0.35);
+  --shadow-modal: 0 18px 48px -24px rgb(23 28 25 / 0.28);
 }
 
 @layer base {
@@ -121,6 +140,12 @@
     text-rendering: optimizeLegibility;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
@@ -135,6 +160,10 @@
   h2,
   h3 {
     text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 }
 
@@ -165,6 +194,19 @@
     line-height: 1.8;
   }
 
+  .type-kicker {
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  .type-quote {
+    font-size: 1.375rem;
+    line-height: 1.9;
+    font-weight: 400;
+  }
+
   .type-h3 {
     font-size: 1.5rem;
     line-height: 1.4;
@@ -173,24 +215,67 @@
 
   .type-h2 {
     font-size: 1.75rem;
-    line-height: 1.4;
+    line-height: 1.35;
     font-weight: 700;
   }
 
   .type-h1 {
-    font-size: 2rem;
-    line-height: 1.3;
+    font-size: 2.125rem;
+    line-height: 1.25;
     font-weight: 700;
+  }
+
+  .type-display {
+    font-size: 2.5rem;
+    line-height: 1.18;
+    font-weight: 800;
   }
 
   @media (min-width: 768px) {
     .type-h1 {
-      font-size: 2.5rem;
+      font-size: 2.75rem;
     }
 
     .type-h2 {
-      font-size: 2rem;
+      font-size: 2.125rem;
     }
+
+    .type-display {
+      font-size: 3.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .type-display {
+      font-size: 4rem;
+      line-height: 1.14;
+    }
+  }
+
+  /* Editorial section label: small muted kicker with a leading rule. */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  .eyebrow::before {
+    content: "";
+    inline-size: 1.5rem;
+    block-size: 1px;
+    background-color: var(--border-strong);
+  }
+
+  .eyebrow-on-ink {
+    color: var(--text-on-ink-muted);
+  }
+
+  .eyebrow-on-ink::before {
+    background-color: var(--border-on-ink);
   }
 
   .z-sticky {

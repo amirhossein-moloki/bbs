@@ -44,7 +44,7 @@ export default async function OwnerBookPage({
   const locked = Boolean(book.active_loan_id);
 
   return (
-    <Container className="flex flex-col gap-8 py-8 md:py-12">
+    <Container className="flex flex-col gap-8 py-8 md:py-10">
       <nav aria-label="مسیر صفحه" className="type-caption text-ink-muted">
         <Link href="/my-books" className="hover:text-ink">
           کتاب‌های من
@@ -53,11 +53,14 @@ export default async function OwnerBookPage({
         <span className="text-ink">{book.title}</span>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-        <BookGallery title={book.title} images={book.images} />
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-12">
+        <div className="lg:sticky lg:top-24">
+          <BookGallery title={book.title} images={book.images} />
+        </div>
 
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-7">
+          <header className="flex flex-col gap-2">
+            <p className="eyebrow">مدیریت کتاب</p>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge meta={status.book(book.status)} />
               <StatusBadge meta={status.availability(book.availability)} />
@@ -78,7 +81,7 @@ export default async function OwnerBookPage({
                 ثبت در <JalaliDate value={book.created_at} style="short" />
               </span>
             </div>
-          </div>
+          </header>
 
           {book.status === "hidden" ? (
             <Alert tone="danger" title="این کتاب توسط مدیر پنهان شده است">
@@ -89,7 +92,7 @@ export default async function OwnerBookPage({
 
           <section
             aria-labelledby="owner-panel"
-            className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
+            className="flex flex-col gap-5 border-y border-border py-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="owner-panel" className="type-h3 text-ink">
@@ -97,13 +100,12 @@ export default async function OwnerBookPage({
               </h2>
               <MyBookActions book={book} />
             </div>
-            <dl className="grid grid-cols-2 gap-3">
-              <div className="rounded-sm bg-surface-muted p-3">
-                <dt className="type-caption text-ink-muted">درخواست‌های در انتظار</dt>
+            <dl className="grid grid-cols-2 divide-x divide-border rounded-sm bg-surface-muted text-center">
+              <div className="px-4 py-3">
                 <dd className="type-h3 text-ink">{formatNumber(pending.length)}</dd>
+                <dt className="type-caption mt-0.5 text-ink-muted">درخواست در انتظار</dt>
               </div>
-              <div className="rounded-sm bg-surface-muted p-3">
-                <dt className="type-caption text-ink-muted">وضعیت امانت</dt>
+              <div className="px-4 py-3">
                 <dd className="type-body-sm mt-1 text-ink">
                   {book.active_loan_id ? (
                     <Link
@@ -113,9 +115,10 @@ export default async function OwnerBookPage({
                       مشاهدهٔ امانت فعال
                     </Link>
                   ) : (
-                    "امانت فعالی ندارد"
+                    <span className="text-ink-muted">امانت فعالی ندارد</span>
                   )}
                 </dd>
+                <dt className="type-caption mt-0.5 text-ink-muted">وضعیت امانت</dt>
               </div>
             </dl>
             <div className="flex flex-wrap gap-2">
@@ -148,10 +151,11 @@ export default async function OwnerBookPage({
 
           {pending.length > 0 ? (
             <section aria-labelledby="pending-requests" className="flex flex-col gap-3">
-              <h2 id="pending-requests" className="type-h3 text-ink">
-                درخواست‌های در انتظار پاسخ
+              <h2 id="pending-requests" className="type-label text-ink">
+                درخواست‌های در انتظار پاسخ{" "}
+                <span className="text-ink-subtle">({formatNumber(pending.length)})</span>
               </h2>
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-3">
                 {pending.map((request) => (
                   <li key={request.id}>
                     <RequestCard request={request} canAccept canReject />
@@ -160,8 +164,11 @@ export default async function OwnerBookPage({
               </ul>
             </section>
           ) : (
-            <div className="rounded-md border border-dashed border-border p-4">
-              <p className="type-body-sm text-ink">درخواست در انتظاری برای این کتاب نیست.</p>
+            <section className="border-t border-border pt-5">
+              <h2 className="type-label text-ink">درخواست‌های در انتظار پاسخ</h2>
+              <p className="type-body-sm mt-2 text-ink">
+                درخواست در انتظاری برای این کتاب نیست.
+              </p>
               <p className="type-caption mt-1 text-ink-muted">
                 با انتشار کتاب، امانت‌گیرندگان می‌توانند درخواست ثبت کنند.
               </p>
@@ -171,16 +178,16 @@ export default async function OwnerBookPage({
                   ادامهٔ انتشار از کتاب‌های من
                 </LinkButton>
               ) : null}
-            </div>
+            </section>
           )}
 
           {book.description ? (
-            <div className="flex flex-col gap-1.5">
-              <h2 className="type-h3 text-ink">توضیحات</h2>
+            <section className="border-t border-border pt-5">
+              <h2 className="type-label mb-2 text-ink">توضیحات</h2>
               <p className="type-body whitespace-pre-line text-ink-muted">
                 {book.description}
               </p>
-            </div>
+            </section>
           ) : null}
 
           <FeeNotice amountIrr={settings.participation_amount_irr} />

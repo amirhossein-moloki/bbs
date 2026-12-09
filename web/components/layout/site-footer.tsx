@@ -37,43 +37,45 @@ const columns = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-surface-muted">
-      <Container className="grid gap-8 py-10 md:grid-cols-[1.4fr_repeat(4,1fr)] md:py-12">
-        <div className="flex flex-col gap-3">
-          <Logo showTagline />
-          <p className="type-body-sm max-w-xs text-ink-muted">
-            {copy.footer.aboutText}
-          </p>
-          <p className="type-caption text-ink-subtle">
-            کانال پشتیبانی پس از راه‌اندازی عملیات اعلام می‌شود؛ در حال حاضر
-            صفحهٔ «چطور کار می‌کند» پاسخ‌های رایج را پوشش می‌دهد.
-          </p>
+    <footer className="bg-surface-ink text-on-ink">
+      <Container>
+        <div className="grid gap-10 border-b border-on-ink-border py-14 md:grid-cols-[1.6fr_repeat(4,1fr)] md:py-16">
+          <div className="flex flex-col gap-4">
+            <Logo inverted />
+            <p className="type-body-sm max-w-xs text-on-ink-muted">
+              {copy.footer.aboutText}
+            </p>
+            <p className="type-caption max-w-sm text-on-ink-muted/80">
+              کانال پشتیبانی پس از راه‌اندازی عملیات اعلام می‌شود؛ در حال حاضر
+              صفحهٔ «چطور کار می‌کند» پاسخ‌های رایج را پوشش می‌دهد.
+            </p>
+          </div>
+          {columns.map((column) => (
+            <nav
+              key={column.title}
+              aria-label={column.title}
+              className="flex flex-col gap-2.5"
+            >
+              <p className="type-caption font-medium text-on-ink">{column.title}</p>
+              {column.links.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="type-body-sm text-on-ink-muted transition-colors hover:text-on-ink"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          ))}
         </div>
-        {columns.map((column) => (
-          <nav key={column.title} aria-label={column.title} className="flex flex-col gap-2">
-            <p className="type-label text-ink">{column.title}</p>
-            {column.links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="type-body-sm text-ink-muted hover:text-ink"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        ))}
-      </Container>
-      <div className="border-t border-border">
-        <Container className="flex flex-col gap-1 py-4 text-center md:flex-row md:justify-between md:text-start">
-          <p className="type-caption text-ink-muted">
-            {copy.footer.copyright}
-          </p>
-          <p className="type-caption text-ink-subtle">
+        <div className="flex flex-col gap-2 py-6 text-center md:flex-row md:justify-between md:text-start">
+          <p className="type-caption text-on-ink-muted">{copy.footer.copyright}</p>
+          <p className="type-caption text-on-ink-muted/80">
             ساخته‌شده برای کتاب‌خوان‌های تهران
           </p>
-        </Container>
-      </div>
+        </div>
+      </Container>
     </footer>
   );
 }

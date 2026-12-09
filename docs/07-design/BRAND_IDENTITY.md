@@ -19,11 +19,13 @@ devices. The visual reward is clarity.
 
 - Name: **BSS** (Latin uppercase; no expansion or tagline lockup required). Domain TBD
   (OQ-01); never hardcode a hostname in visuals.
-- Wordmark: typeset "BSS" in Vazirmatn Bold, letter-spacing `0.18em`, emerald
-  `--primary` on paper. No custom lettering until a real logo is commissioned.
-- Monogram concept (asset TBD): a "B" whose counter suggests an open page. Listed as a
-  concept only; the text wordmark is normative until an asset exists.
-- Clear space: at least the height of the "B" on all sides. Minimum size: 20 px height.
+- Wordmark: typeset "BSS" in Vazirmatn Bold next to a 36 px forest tile holding a
+  line-drawn open-book glyph (`on-ink`, stroke 1.6), plus the Persian tagline in caption
+  size. The mark is a UI glyph, not a commissioned logo; no custom lettering.
+- Monogram concept (asset TBD): a "B" whose counter suggests an open page. The current
+  book glyph is the interim mark; replacing it with a real asset is a brand task, not a
+  design-system change.
+- Clear space: at least the height of the tile on all sides. Minimum size: 20 px height.
 - Never stretch, outline, add gradients, place on photography, or recolor outside the
   documented palette.
 
@@ -31,11 +33,11 @@ devices. The visual reward is clarity.
 
 | Context | Treatment |
 |---|---|
-| Public header | Wordmark, emerald, 20 px tall |
-| App sidebar (collapsed) | Monogram or "B" placeholder in emerald |
-| Favicon | "B" on paper square, emerald |
+| Public header | Glyph tile + wordmark, ink on paper |
+| Forest surfaces (footer, auth aside, admin rail) | `inverted`: translucent `on-ink` tile, `on-ink` wordmark |
+| Favicon | Book glyph on paper square, forest/emerald |
 | Loading / splash | Wordmark centered on paper background |
-| Admin header | Wordmark with "پنل مدیریت" label beside it, not merged |
+| Admin header | Inverted logo with "پنل مدیریت" label beside it, not merged |
 
 ## 4. Color as Identity
 
@@ -46,6 +48,9 @@ The palette is the strongest brand asset (full values in `COLOR_PALETTE.md`):
 - **Emerald** (`#176B55` light, `#28634F` dark): the single brand hue. Reserved for
   primary actions and meaningful emphasis (~10%); never large decorative fills.
 - **Ink** (`#171C19`): near-black text; never pure `#000`.
+- **Forest** (`#10241D`): the deep ink-green neutral used for full-bleed bands, the auth
+  statement pane, and the admin rail. It is the brand's "evening reading room" surface —
+  structural, not an accent; text on it is `on-ink`, never emerald.
 - There is no second accent hue. The retired amber accent and the bright mint
   `#58C5A0` are both forbidden, as are yellow/gold/orange/copper/blue/cyan brand
   accents. Amber exists only as the semantic warning color, blue only as semantic

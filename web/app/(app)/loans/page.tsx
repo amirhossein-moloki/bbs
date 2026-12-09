@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BookOpenCheck } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
 import { LoanCard } from "@/components/domain/loan-card";
 import { Pagination } from "@/components/common/pagination";
+import { LinkButton } from "@/components/common/link-button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { requireViewer } from "@/lib/server/auth";
 import { listLoans } from "@/lib/server/data";
@@ -47,13 +50,14 @@ export default async function LoansPage({
   return (
     <Container size="reading">
       <PageHeader
+        eyebrow="پیگیری"
         title="امانت‌ها"
         description="امانت‌های در جریان و سابقهٔ امانت‌های شما."
       />
 
       <form
         method="get"
-        className="mb-5 flex flex-wrap items-end gap-3 rounded-md border border-border bg-surface p-3"
+        className="mt-6 mb-6 flex flex-wrap items-end gap-4 border-y border-border py-4"
         aria-label="فیلتر امانت‌ها"
       >
         <label className="flex min-w-40 flex-col gap-1">
@@ -61,7 +65,7 @@ export default async function LoansPage({
           <select
             name="role"
             defaultValue={role}
-            className="type-body-sm h-10 rounded-sm border border-border bg-surface px-2 pe-6 text-ink"
+            className="type-body-sm h-11 rounded-sm border border-border bg-surface px-3 pe-7 text-ink focus:border-primary"
           >
             {ROLE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -75,7 +79,7 @@ export default async function LoansPage({
           <select
             name="status"
             defaultValue={status}
-            className="type-body-sm h-10 rounded-sm border border-border bg-surface px-2 pe-6 text-ink"
+            className="type-body-sm h-11 rounded-sm border border-border bg-surface px-3 pe-7 text-ink focus:border-primary"
           >
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -84,34 +88,35 @@ export default async function LoansPage({
             ))}
           </select>
         </label>
-        <Button type="submit" variant="secondary" size="sm">
+        <Button type="submit" variant="secondary" size="sm" className="h-11">
           اعمال فیلتر
         </Button>
         {role !== "all" || status !== "open" ? (
-          <Link href="/loans" className="type-body-sm pb-2 text-ink-muted hover:text-ink">
+          <Link href="/loans" className="type-body-sm px-1 pb-3 text-ink-muted hover:text-ink">
             پاک‌کردن فیلترها
           </Link>
         ) : null}
       </form>
 
       {page.data.length === 0 ? (
-        <div className="rounded-md border border-dashed border-border p-8 text-center">
-          <p className="type-body text-ink">امانتی با این فیلتر وجود ندارد.</p>
-          <p className="type-caption mt-1 text-ink-muted">
-            امانت‌ها پس از پذیرش درخواست و پرداخت هزینهٔ مشارکت ایجاد می‌شوند.
-          </p>
-          <div className="mt-4 flex justify-center gap-2">
-            <Link href="/books" className="type-body-sm text-primary-hover hover:underline">
-              جست‌وجوی کتاب
-            </Link>
-            <Link href="/requests" className="type-body-sm text-primary-hover hover:underline">
-              درخواست‌ها
-            </Link>
-          </div>
-        </div>
+        <EmptyState
+          icon={BookOpenCheck}
+          title="امانتی با این فیلتر وجود ندارد"
+          hint="امانت‌ها پس از پذیرش درخواست و پرداخت هزینهٔ مشارکت ایجاد می‌شوند."
+          action={
+            <div className="flex gap-3">
+              <LinkButton href="/books" size="sm">
+                جست‌وجوی کتاب
+              </LinkButton>
+              <LinkButton href="/requests" variant="secondary" size="sm">
+                درخواست‌ها
+              </LinkButton>
+            </div>
+          }
+        />
       ) : (
         <>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-4">
             {page.data.map((loan) => (
               <li key={loan.id}>
                 <LoanCard loan={loan} />

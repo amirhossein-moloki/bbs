@@ -45,8 +45,9 @@ export function NavLinks({
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "type-body-sm inline-flex h-10 items-center rounded-sm px-3 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink",
-              active && "bg-primary-soft font-medium text-primary-hover",
+              "type-body-sm relative inline-flex h-16 items-center px-3 text-ink-muted transition-colors hover:text-ink",
+              "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-transparent",
+              active && "font-medium text-ink after:bg-primary",
               itemClassName,
             )}
           >
@@ -84,18 +85,12 @@ export function MobileBottomNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-14 flex-col items-center justify-center gap-0.5 type-caption text-ink-muted",
-                  active && "font-medium text-primary-hover",
+                  "relative flex h-16 flex-col items-center justify-center gap-1 type-caption text-ink-muted",
+                  "after:absolute after:inset-x-1/4 after:top-0 after:h-0.5 after:bg-transparent",
+                  active && "font-medium text-ink after:bg-primary",
                 )}
               >
-                <span
-                  className={cn(
-                    "flex h-7 w-12 items-center justify-center rounded-pill",
-                    active && "bg-primary-soft",
-                  )}
-                >
-                  <Icon aria-hidden className="size-5" />
-                </span>
+                <Icon aria-hidden className="size-5" />
                 {item.label}
               </Link>
             </li>

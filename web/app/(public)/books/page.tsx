@@ -46,8 +46,9 @@ export default async function BooksPage({
   const categories = await listCategories();
 
   return (
-    <Container className="flex flex-col gap-6 py-8 md:py-12">
+    <Container className="py-8 md:py-12">
       <PageHeader
+        eyebrow="قفسهٔ شهر"
         title="کتاب‌ها"
         description={`${toPersianDigits(result.meta.total)} کتاب با این مشخصات پیدا شد. همهٔ کتاب‌ها فیزیکی‌اند و حضوری تحویل می‌شوند.`}
         actions={
@@ -56,49 +57,53 @@ export default async function BooksPage({
           </LinkButton>
         }
       />
-      <BookFilters
-        cities={cities}
-        categories={categories}
-        initial={{
-          q: params.q,
-          cityId: params.city_id,
-          categoryId: params.category_id,
-          condition: params.condition,
-          availability: params.availability,
-          sort: params.sort,
-        }}
-      />
-      {result.data.length === 0 ? (
-        <EmptyState
-          icon={LibraryBig}
-          title="کتابی با این مشخصات پیدا نشد"
-          hint="فیلترها را تغییر دهید یا بعداً دوباره سر بزنید. می‌توانید کتاب خودتان را هم برای امانت ثبت کنید."
-          action={<LinkButton href="/books">پاک‌کردن فیلترها</LinkButton>}
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[260px_1fr] lg:gap-12">
+        <BookFilters
+          cities={cities}
+          categories={categories}
+          initial={{
+            q: params.q,
+            cityId: params.city_id,
+            categoryId: params.category_id,
+            condition: params.condition,
+            availability: params.availability,
+            sort: params.sort,
+          }}
         />
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {result.data.map((book) => (
-              <BookCard key={book.id} book={book} />
-            ))}
-          </div>
-          <Pagination
-            page={result.meta.page}
-            limit={result.meta.limit}
-            total={result.meta.total}
-            hasNext={result.meta.has_next}
-            basePath="/books"
-            params={{
-              q: params.q,
-              city_id: params.city_id,
-              category_id: params.category_id,
-              condition: params.condition,
-              availability: params.availability,
-              sort: params.sort,
-            }}
-          />
-        </>
-      )}
+        <div className="flex min-w-0 flex-col gap-10">
+          {result.data.length === 0 ? (
+            <EmptyState
+              icon={LibraryBig}
+              title="کتابی با این مشخصات پیدا نشد"
+              hint="فیلترها را تغییر دهید یا بعداً دوباره سر بزنید. می‌توانید کتاب خودتان را هم برای امانت ثبت کنید."
+              action={<LinkButton href="/books">پاک‌کردن فیلترها</LinkButton>}
+            />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-4">
+                {result.data.map((book) => (
+                  <BookCard key={book.id} book={book} />
+                ))}
+              </div>
+              <Pagination
+                page={result.meta.page}
+                limit={result.meta.limit}
+                total={result.meta.total}
+                hasNext={result.meta.has_next}
+                basePath="/books"
+                params={{
+                  q: params.q,
+                  city_id: params.city_id,
+                  category_id: params.category_id,
+                  condition: params.condition,
+                  availability: params.availability,
+                  sort: params.sort,
+                }}
+              />
+            </>
+          )}
+        </div>
+      </div>
     </Container>
   );
 }

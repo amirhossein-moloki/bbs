@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  ArrowLeft,
   CalendarClock,
+  ChevronLeft,
   MapPin,
   ShieldCheck,
   Sparkles,
@@ -71,83 +73,99 @@ export default async function BookDetailPage({
     !pending;
 
   return (
-    <Container className="flex flex-col gap-8 py-8 md:py-12">
-      <nav aria-label="مسیر صفحه" className="type-caption text-ink-muted">
-        <Link href="/books" className="hover:text-ink">
-          کتاب‌ها
-        </Link>
-        <span aria-hidden> / </span>
-        <span className="text-ink">{book.title}</span>
-      </nav>
+    <Container className="flex flex-col gap-10 py-8 md:py-12">
+      <header className="flex flex-col gap-5 border-b border-border pb-6 md:pb-8">
+        <nav aria-label="مسیر صفحه">
+          <ol className="flex flex-wrap items-center gap-1 type-caption text-ink-muted">
+            <li>
+              <Link href="/books" className="hover:text-ink">
+                کتاب‌ها
+              </Link>
+            </li>
+            <li aria-hidden>
+              <ChevronLeft className="size-3.5 text-ink-subtle" />
+            </li>
+            <li>
+              <span aria-current="page" className="text-ink">
+                {book.title}
+              </span>
+            </li>
+          </ol>
+        </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-        <BookGallery title={book.title} images={book.images} />
-
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge meta={status.availability(book.availability)} />
-              <StatusBadge meta={status.condition(book.condition)} />
-              {book.category ? (
-                <span className="rounded-pill bg-surface-muted px-2.5 py-0.5 type-caption text-ink-muted">
-                  {book.category.name_fa}
-                </span>
-              ) : null}
-            </div>
-            <h1 className="type-h1 text-ink">{book.title}</h1>
-            <p className="type-lead text-ink-muted">{book.author}</p>
-            {book.translator || book.publisher || book.isbn ? (
-              <p className="type-body-sm text-ink-muted">
-                {book.translator ? <span>ترجمهٔ {book.translator}</span> : null}
-                {book.translator && book.publisher ? (
-                  <span aria-hidden className="mx-2">
-                    ·
-                  </span>
-                ) : null}
-                {book.publisher ? <span>ناشر: {book.publisher}</span> : null}
-                {book.isbn ? (
-                  <>
-                    <span aria-hidden className="mx-2">
-                      ·
-                    </span>
-                    <span dir="ltr">شابک: {book.isbn}</span>
-                  </>
-                ) : null}
-              </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge meta={status.availability(book.availability)} />
+            <StatusBadge meta={status.condition(book.condition)} />
+            {book.category ? (
+              <span className="type-caption text-ink-muted">
+                {book.category.name_fa}
+              </span>
             ) : null}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 type-body-sm text-ink-muted">
-              <span className="inline-flex items-center gap-1">
-                <MapPin aria-hidden className="size-4" />
-                {book.city.name_fa}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <CalendarClock aria-hidden className="size-4" />
-                مدت امانت: {durationLabel(book.duration_days)}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Sparkles aria-hidden className="size-4" />
-                ثبت در <JalaliDate value={book.created_at} style="short" />
-              </span>
-            </div>
           </div>
+          <h1 className="type-h1 max-w-4xl text-ink">{book.title}</h1>
+          <p className="type-lead text-ink-muted">{book.author}</p>
+        </div>
 
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 type-body-sm text-ink-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin aria-hidden className="size-4 text-ink-subtle" />
+            {book.city.name_fa}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarClock aria-hidden className="size-4 text-ink-subtle" />
+            مدت امانت: {durationLabel(book.duration_days)}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Sparkles aria-hidden className="size-4 text-ink-subtle" />
+            ثبت در <JalaliDate value={book.created_at} style="short" />
+          </span>
+        </div>
+
+        {book.translator || book.publisher || book.isbn ? (
+          <p className="type-caption text-ink-muted">
+            {book.translator ? <span>ترجمهٔ {book.translator}</span> : null}
+            {book.translator && book.publisher ? (
+              <span aria-hidden className="mx-2">
+                ·
+              </span>
+            ) : null}
+            {book.publisher ? <span>ناشر: {book.publisher}</span> : null}
+            {book.isbn ? (
+              <>
+                <span aria-hidden className="mx-2">
+                  ·
+                </span>
+                <span dir="ltr">شابک: {book.isbn}</span>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+      </header>
+
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
+        <div className="lg:sticky lg:top-24">
+          <BookGallery title={book.title} images={book.images} />
+        </div>
+
+        <div className="flex flex-col gap-7">
           {book.description ? (
             <div className="flex flex-col gap-1.5">
-              <h2 className="type-h3 text-ink">دربارهٔ این نسخه</h2>
+              <h2 className="type-label text-ink">دربارهٔ این نسخه</h2>
               <p className="type-body whitespace-pre-line text-ink-muted">
                 {book.description}
               </p>
             </div>
           ) : null}
 
-          <div className="rounded-md border border-border bg-surface p-4">
-            <div className="flex items-center gap-3">
+          <div className="border-y border-border py-4">
+            <div className="flex flex-wrap items-center gap-3">
               <Avatar
                 name={book.owner_public.display_name}
                 src={book.owner_public.avatar_url}
                 size="lg"
               />
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <Link
                   href={`/users/${book.owner_public.id}`}
                   className="type-body font-bold text-ink hover:underline"
@@ -169,6 +187,13 @@ export default async function BookDetailPage({
                   </span>
                 </div>
               </div>
+              <Link
+                href={`/users/${book.owner_public.id}`}
+                className="type-caption inline-flex items-center gap-1 font-medium text-primary-hover hover:text-ink"
+              >
+                پروفایل صاحب کتاب
+                <ArrowLeft aria-hidden className="size-3.5" />
+              </Link>
             </div>
           </div>
 
@@ -231,12 +256,12 @@ export default async function BookDetailPage({
             <RefundPolicyNote />
           </div>
 
-          <div className="rounded-md border border-border bg-surface-muted p-4">
-            <p className="type-label flex items-center gap-2 text-ink">
-              <ShieldCheck aria-hidden className="size-4 text-success" />
+          <div className="border-t border-border pt-5">
+            <h2 className="type-label inline-flex items-center gap-2 text-ink">
+              <ShieldCheck aria-hidden className="size-4 text-primary" />
               شرایط امانت
-            </p>
-            <ul className="mt-2 flex list-disc flex-col gap-1 ps-5 type-body-sm text-ink-muted">
+            </h2>
+            <ul className="mt-2.5 flex list-disc flex-col gap-1.5 ps-5 type-body-sm text-ink-muted">
               <li>تحویل و بازگشت حضوری و با کد شش‌رقمی ثبت می‌شود.</li>
               <li>
                 مدت امانت {toPersianDigits(book.duration_days)} روز است و یک‌بار
@@ -250,23 +275,24 @@ export default async function BookDetailPage({
       </div>
 
       {book.similar.length > 0 ? (
-        <section className="flex flex-col gap-4 border-t border-border pt-8">
-          <h2 className="type-h2 text-ink">کتاب‌های مشابه</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <section className="flex flex-col gap-6 border-t border-border pt-8 md:pt-10">
+          <div className="flex flex-col gap-2">
+            <p className="eyebrow">از همین قفسه</p>
+            <h2 className="type-h2 text-ink">کتاب‌های مشابه</h2>
+          </div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-6">
             {book.similar.map((similar) => (
               <Link
                 key={similar.id}
                 href={`/books/${similar.id}`}
-                className="flex items-center gap-3 rounded-md border border-border bg-surface p-3 transition-shadow hover:shadow-modal"
+                className="group flex min-w-0 flex-col gap-2.5"
               >
-                <span className="w-12 shrink-0">
-                  <BookCover title={similar.title} src={similar.cover_url} />
-                </span>
+                <BookCover title={similar.title} src={similar.cover_url} />
                 <span className="flex min-w-0 flex-col gap-1">
-                  <span className="type-body-sm line-clamp-1 font-medium text-ink">
+                  <span className="block truncate type-label text-ink group-hover:text-primary-hover">
                     {similar.title}
                   </span>
-                  <span className="type-caption line-clamp-1 text-ink-muted">
+                  <span className="block truncate type-caption text-ink-subtle">
                     {similar.author}
                   </span>
                   <StatusBadge meta={status.availability(similar.availability)} />

@@ -95,7 +95,7 @@ const SECTIONS: { title: string; note?: string; fields: FieldMeta[] }[] = [
       {
         key: "renewal_max_count",
         label: "حداکثر تعداد تمدید",
-        hint: "طبق قاعدهٔ محصول فقط یک‌بار قابل تغییر نیست.",
+        hint: "طبق قاعدهٔ محصول، هر امانت فقط یک‌بار تمدید می‌شود.",
         min: 1,
         max: 1,
         unit: "count",

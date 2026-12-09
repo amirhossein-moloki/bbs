@@ -47,15 +47,15 @@ export function MockGateway({
         زیبال و تأیید سرور معتبر است.
       </Alert>
 
-      <div className="rounded-md border border-border bg-surface p-5">
+      <div className="flex flex-col gap-1 border-y border-border py-5">
         <p className="type-caption inline-flex items-center gap-1 text-ink-muted">
           <FlaskConical aria-hidden className="size-4" />
           پرداخت هزینهٔ مشارکت
         </p>
-        <p className="type-h2 mt-2 text-ink">
+        <p className="type-h2 tabular-nums text-ink">
           <Money irr={amountIrr} />
         </p>
-        <p className="type-caption mt-1 text-ink-muted">
+        <p className="type-caption text-ink-muted">
           شمارهٔ پرداخت آزمایشی: <span dir="ltr">{paymentId}</span>
         </p>
       </div>

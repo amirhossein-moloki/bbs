@@ -29,6 +29,39 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 
 ## Session Log
 
+### 2026-12-09 — Editorial frontend redesign + real-browser QA (ADR-035)
+- User request: install relevant design skills and redesign the entire implemented BSS
+  frontend into a distinctive, production-quality product surface without changing
+  routes, API contracts, business rules, auth, or form behavior.
+- Skills: design guidance installed/consulted (`ui-ux-pro-max` pack in
+  `.qoder/skills/ui-ux-pro-max/`, better-web-ui hierarchy/typeset/arrange/colorize/polish/
+  a11y/forms/empty-state), applied within the existing token system — no new UI library,
+  font, or styling framework.
+- Design layer (ADR-035): forest ink surface family (`surface-ink`, `on-ink*`) for
+  full-bleed bands, the auth aside, and the admin rail; `.type-display`, `.type-kicker`,
+  `.type-quote`, `.eyebrow`; shell 1200; hairline section headers; cards without default
+  shadow; 48 px inputs; Button `inverse`/`onDark`; split-screen auth; admin forest rail
+  with wrapping mobile nav; sticky contents rail on info pages; receipt-style `FeeNotice`;
+  shared `StatePage` for 404/403/suspended/error/payment-result states; editorial logo
+  tile. Tokens/utilities only — no component hex or arbitrary spacing introduced.
+- Surfaces redesigned: landing, books list/detail, how-it-works, legal/info pages,
+  public profile, auth/onboarding, dashboard, my-books, book new/edit/owner detail,
+  requests list/detail, loans list/detail, chats list/thread, notifications, profile,
+  disputes list/detail, payment mock/result, all admin pages incl. login, ledgers, audit
+  and SMS logs, plus loading/error/not-found/forbidden/suspended states.
+- Bugs found by browser QA and fixed: OTP verify submitted the stale 5-digit code
+  (`onComplete` now passes the completed value; regression test added); onboarding sent
+  `city_id=0` (now seeds the first real city); closed chat threads rendered a dead
+  composer; `/how-it-works` CTA ignored the session; disputes used a bespoke empty box;
+  admin mobile nav hid items behind horizontal scroll; renewal hint and dev-SMS copy
+  were inaccurate; destructive loan actions were visually loud on the list page.
+- QA: headless Chromium over CDP at 390×844 and 1440×900 against the seeded API
+  (owner/borrower, completed loan, pending payment, conversations, notifications);
+  admin pages re-checked with the support role. Not re-verified: completed mock-payment
+  success view, admin `[id]` detail pages after the redesign, `/books` list re-shot.
+- Gates: `npm run lint` clean, `npm run typecheck` clean, `npm run test` 43 passing
+  (5 files), `npm run build` succeeds. Backend untouched.
+
 ### 2026-12-09 — Brand palette v2: emerald on neutral (ADR-034)
 - User request: replace the v1 warm palette (paper `#F6F1E7`, olive `#4F6146`, amber
   accent) with the approved emerald-on-neutral system; light implemented, dark tokens

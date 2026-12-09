@@ -364,3 +364,57 @@ colors must stay separate).
 **Consequences:** Single-hue, calm, premium identity; all AA text pairs verified
 (table in COLOR_PALETTE.md §4); `/design` showcase and all screens pick up the new
 values automatically via tokens; a future dark theme is a pure semantic remap.
+
+## ADR-035 — Editorial interface layer on the emerald system
+**Status:** Accepted
+**Date:** 2026-12-09
+**Context:** The M1–M3 frontend followed the token system but still read as a generic
+card grid: every section was a rounded bordered box, headings competed with actions, and
+public/auth/admin surfaces shared one white-on-paper treatment. The product needs to
+feel like a specific, editorial lending library — trustworthy for strangers exchanging
+personal property — without adding a UI library, a second font, or unverified colors.
+**Decision:**
+- **Forest surface family.** Add a deep ink-green neutral surface, separate from the
+  emerald brand hue: primitives `--forest #10241D`, `--forest-raised #17332A`,
+  `--on-forest #F3F6F1`, `--on-forest-muted rgb(243 246 241 / 0.68)`,
+  `--forest-border rgb(243 246 241 / 0.16)`; semantic `surface-ink`,
+  `surface-ink-raised`, `on-ink`, `on-ink-muted`, `on-ink-border`. It is a neutral
+  ground for full-bleed bands (footer, landing trust band), the auth aside, and the
+  admin rail — not a second brand accent. Emerald text is **not** used on forest
+  (`#176B55` on `#10241D` = 2.53:1); on-forest text is `on-ink` (14.9:1) or
+  `on-ink-muted` (7.55:1).
+- **Type scale.** Add `.type-display` (2.5 rem → 3.5 at `md` → 4 at `lg`, weight 800)
+  for landing/auth hero statements, `.type-kicker` and `.type-quote` for editorial
+  sections; raise `.type-h1` to 2.125→2.75 rem and `.type-h2` to 1.75→2.125 rem with
+  1.35 line height. Add `.eyebrow` (muted kicker with a leading hairline rule) and
+  `.eyebrow-on-ink`. Body sizes are unchanged.
+- **Layout language.** Section headings sit above hairline rules (`border-b`) instead
+  of inside cards; cards drop the default shadow (hairline border remains) and gain
+  20/24 px padding; list shortcuts and meta rows use dividers, not tiles. The app shell
+  widens to 1200 px. Public legal/how-it-works pages get a sticky in-page contents rail
+  at `lg`. Book cards lift only on hover (`shadow-lift`).
+- **Distinct surfaces per context.** Auth is a split screen: forest aside ≥`lg`,
+  single-column form below. Admin is a forest 264 px rail at `md`+ with a sticky
+  workspace header; admin nav wraps on small screens instead of horizontal scrolling.
+  Status/error pages share `StatePage` with a giant ghost status code and a branded
+  header.
+- **Components.** Button gains `inverse` (light fill on forest) and `onDark` (outline
+  on forest) variants, primary gains `shadow-card`, secondary uses the strong border,
+  and ghost text starts at `ink-muted`; controls are 48 px tall (inputs) / 36–48 px
+  (buttons). `FeeNotice` becomes a receipt-style two-row panel. All values remain
+  tokens/utilities in `globals.css`.
+- **Behavior/UX corrections shipped with the layer.** OTP verification submits the
+  completed six digits (no stale state); onboarding seeds a valid `city_id`; closed
+  chats render no composer; `/how-it-works` CTA reflects the session; destructive loan
+  actions are quiet buttons with danger text in the confirm dialog; financial copy
+  and dev-SMS instructions are accurate.
+**Alternatives:** keeping the uniform card grid and only polishing spacing (rejected:
+does not fix hierarchy or distinctiveness); a dark editorial theme for all public
+surfaces (rejected: fails mobile outdoor legibility and the light-only MVP, ADR-022);
+introducing a display typeface or gradient/graphic identity (rejected: no second
+font/UI library; single-hue calm identity).
+**Consequences:** Screens read as one editorial system with clear primary actions and
+context-specific surfaces; the forest family adds exactly one neutral surface, not a
+brand hue. `/design` is the living reference. This ADR changes presentation and the
+listed UX corrections only — routes, API contracts, money/loan rules, and
+authorization are untouched.

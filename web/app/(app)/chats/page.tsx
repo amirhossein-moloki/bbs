@@ -3,6 +3,8 @@ import Link from "next/link";
 import { MessagesSquare } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
+import { LinkButton } from "@/components/common/link-button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Avatar } from "@/components/ui/avatar";
 import { requireViewer } from "@/lib/server/auth";
 import { listConversations } from "@/lib/server/data";
@@ -18,28 +20,29 @@ export default async function ChatsPage() {
   return (
     <Container size="reading">
       <PageHeader
+        eyebrow="ارتباط"
         title="گفت‌وگوها"
         description="پیام‌های هماهنگی تحویل، بازگشت و اختلاف‌ها."
       />
 
       {conversations.length === 0 ? (
-        <div className="rounded-md border border-dashed border-border p-8 text-center">
-          <MessagesSquare aria-hidden className="mx-auto mb-2 size-8 text-ink-subtle" />
-          <p className="type-body text-ink">گفت‌وگویی ندارید.</p>
-          <p className="type-caption mt-1 text-ink-muted">
-            با ثبت درخواست امانت، گفت‌وگو با صاحب کتاب ایجاد می‌شود.
-          </p>
-          <Link href="/books" className="type-body-sm mt-4 inline-block text-primary-hover hover:underline">
-            جست‌وجوی کتاب
-          </Link>
-        </div>
+        <EmptyState
+          icon={MessagesSquare}
+          title="گفت‌وگویی ندارید"
+          hint="با ثبت درخواست امانت، گفت‌وگو با صاحب کتاب ایجاد می‌شود."
+          action={
+            <LinkButton href="/books" size="sm">
+              جست‌وجوی کتاب
+            </LinkButton>
+          }
+        />
       ) : (
-        <ul className="flex flex-col divide-y divide-border rounded-md border border-border bg-surface">
+        <ul className="mt-6 flex flex-col divide-y divide-border border-y border-border">
           {conversations.map((conversation) => (
             <li key={conversation.id}>
               <Link
                 href={`/chats/${conversation.id}`}
-                className="flex items-center gap-3 p-4 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                className="flex items-center gap-3 py-4 hover:bg-surface-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
               >
                 <Avatar
                   name={conversation.counterparty.display_name}

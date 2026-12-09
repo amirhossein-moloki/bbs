@@ -33,8 +33,8 @@ export function BookFilters({ cities, categories, initial }: BookFiltersProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2 md:hidden">
+    <div className="flex flex-col gap-3 lg:sticky lg:top-24">
+      <div className="flex items-center justify-between gap-2 lg:hidden">
         <Button
           variant="secondary"
           onClick={() => setOpen((value) => !value)}
@@ -53,19 +53,27 @@ export function BookFilters({ cities, categories, initial }: BookFiltersProps) {
         method="get"
         action="/books"
         className={cn(
-          "grid gap-3 rounded-md border border-border bg-surface p-4 md:grid-cols-3 lg:grid-cols-6",
-          !open && "hidden md:grid",
+          "flex flex-col gap-4 border border-border bg-surface p-4",
+          !open && "hidden lg:flex",
         )}
       >
-        <div className="md:col-span-2">
-          <Input
-            label="جست‌وجو"
-            name="q"
-            type="search"
-            defaultValue={initial.q}
-            placeholder="عنوان یا نویسنده"
-          />
+        <div className="hidden items-center justify-between border-b border-border pb-3 lg:flex">
+          <span className="type-label inline-flex items-center gap-2 text-ink">
+            <SlidersHorizontal aria-hidden className="size-4 text-primary" />
+            فیلترها
+          </span>
+          <span className="type-caption text-ink-subtle">
+            {toPersianDigits(cities.length)} شهر ·{" "}
+            {toPersianDigits(categories.length)} موضوع
+          </span>
         </div>
+        <Input
+          label="جست‌وجو"
+          name="q"
+          type="search"
+          defaultValue={initial.q}
+          placeholder="عنوان یا نویسنده"
+        />
         <Select
           label="شهر"
           name="city_id"
@@ -94,10 +102,7 @@ export function BookFilters({ cities, categories, initial }: BookFiltersProps) {
           label="وضعیت کتاب"
           name="condition"
           defaultValue={initial.condition ?? ""}
-          options={[
-            { value: "", label: "همهٔ وضعیت‌ها" },
-            ...conditions,
-          ]}
+          options={[{ value: "", label: "همهٔ وضعیت‌ها" }, ...conditions]}
         />
         <Select
           label="وضعیت امانت"
@@ -120,18 +125,16 @@ export function BookFilters({ cities, categories, initial }: BookFiltersProps) {
             { value: "title", label: "الفبایی" },
           ]}
         />
-        <div className="flex items-end gap-2 md:col-span-3 lg:col-span-6">
-          <Button type="submit">اعمال فیلتر</Button>
+        <div className="flex flex-col gap-2 border-t border-border pt-4">
+          <Button type="submit" className="w-full">
+            اعمال فیلتر
+          </Button>
           <Link
             href="/books"
-            className="type-body-sm inline-flex h-11 items-center px-2 text-ink-muted underline underline-offset-4 hover:text-ink"
+            className="type-body-sm inline-flex h-9 items-center justify-center text-ink-muted underline underline-offset-4 hover:text-ink"
           >
             حذف فیلترها
           </Link>
-          <span className="ms-auto hidden type-caption text-ink-muted md:block">
-            {toPersianDigits(cities.length)} شهر ·{" "}
-            {toPersianDigits(categories.length)} موضوع
-          </span>
         </div>
       </form>
     </div>

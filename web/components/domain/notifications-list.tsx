@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, MailOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
 import { apiFetch, messageOf } from "@/lib/api/client";
 import { formatRelativeTime } from "@/lib/format";
@@ -81,15 +82,15 @@ export function NotificationsList({
 
   if (items.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-border p-8 text-center">
-        <Bell aria-hidden className="mx-auto mb-2 size-8 text-ink-subtle" />
-        <p className="type-body text-ink">اطلاعیه‌ای وجود ندارد.</p>
-        <p className="type-caption mt-1 text-ink-muted">
-          {unreadOnly
+      <EmptyState
+        icon={Bell}
+        title="اطلاعیه‌ای وجود ندارد"
+        hint={
+          unreadOnly
             ? "همهٔ اطلاعیه‌ها خوانده شده‌اند."
-            : "وقتی رویدادی در درخواست‌ها یا امانت‌های شما رخ دهد، اینجا نمایش داده می‌شود."}
-        </p>
-      </div>
+            : "وقتی رویدادی در درخواست‌ها یا امانت‌های شما رخ دهد، اینجا نمایش داده می‌شود."
+        }
+      />
     );
   }
 
@@ -106,23 +107,24 @@ export function NotificationsList({
           خواندن همه
         </Button>
       </div>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col border-t border-border">
         {items.map((item) => (
           <li
             key={item.id}
             className={cn(
-              "rounded-md border border-border bg-surface p-4",
-              !item.read && "border-primary/30 bg-primary-soft/40",
+              "border-b border-border py-4",
+              !item.read && "border-s-2 border-s-primary ps-4",
             )}
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="type-caption rounded-pill bg-surface-muted px-2 py-0.5 text-ink-muted">
+                  <span className="type-caption text-ink-subtle">
                     {TYPE_LABEL[item.type] ?? "اطلاعیه"}
                   </span>
                   {!item.read ? (
-                    <span className="type-caption font-medium text-primary-hover">
+                    <span className="type-caption inline-flex items-center gap-1.5 font-medium text-primary-hover">
+                      <span aria-hidden className="size-1.5 rounded-full bg-primary" />
                       خوانده‌نشده
                     </span>
                   ) : null}

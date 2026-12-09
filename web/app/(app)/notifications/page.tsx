@@ -27,11 +27,12 @@ export default async function NotificationsPage({
   return (
     <Container size="reading">
       <PageHeader
+        eyebrow="رویدادها"
         title="اطلاعیه‌ها"
         description="رویدادهای درخواست‌ها، امانت‌ها، کدها و اختلاف‌های شما."
       />
 
-      <div role="tablist" aria-label="فیلتر اطلاعیه‌ها" className="mb-4 flex gap-1 border-b border-border">
+      <div role="tablist" aria-label="فیلتر اطلاعیه‌ها" className="mt-6 mb-5 flex gap-1 border-b border-border">
         {[
           { key: "all", label: "همه", href: "/notifications" },
           {

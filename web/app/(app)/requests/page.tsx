@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Inbox, Send } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
+import { LinkButton } from "@/components/common/link-button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { RequestCard } from "@/components/domain/request-card";
 import { requireViewer } from "@/lib/server/auth";
 import { listRequests } from "@/lib/server/data";
@@ -37,6 +40,7 @@ export default async function RequestsPage({
   return (
     <Container size="reading">
       <PageHeader
+        eyebrow="هماهنگی امانت"
         title="درخواست‌ها"
         description="درخواست‌های امانتی که دریافت یا ارسال کرده‌اید."
       />
@@ -44,7 +48,7 @@ export default async function RequestsPage({
       <div
         role="tablist"
         aria-label="نوع درخواست"
-        className="mb-4 flex gap-1 border-b border-border"
+        className="mt-6 mb-2 flex gap-1 border-b border-border"
       >
         {tabs.map((item) => {
           const active = outgoing
@@ -57,7 +61,7 @@ export default async function RequestsPage({
               aria-selected={active}
               href={item.href}
               className={cn(
-                "type-body-sm -mb-px border-b-2 px-4 py-2",
+                "type-body-sm -mb-px border-b-2 px-4 py-2.5",
                 active
                   ? "border-primary font-medium text-primary-hover"
                   : "border-transparent text-ink-muted hover:text-ink",
@@ -70,28 +74,24 @@ export default async function RequestsPage({
       </div>
 
       {page.data.length === 0 ? (
-        <div className="rounded-md border border-dashed border-border p-8 text-center">
-          <p className="type-body text-ink">
-            {outgoing
-              ? "درخواست ارسالی ندارید."
-              : "درخواست دریافتی ندارید."}
-          </p>
-          <p className="type-caption mt-1 text-ink-muted">
-            {outgoing
+        <EmptyState
+          icon={outgoing ? Send : Inbox}
+          title={outgoing ? "درخواست ارسالی ندارید" : "درخواست دریافتی ندارید"}
+          hint={
+            outgoing
               ? "برای امانت کتاب، از صفحهٔ کتاب‌ها درخواست ثبت کنید."
-              : "وقتی کسی برای کتاب‌های شما درخواست امانت ثبت کند، اینجا نمایش داده می‌شود."}
-          </p>
-          {outgoing ? (
-            <Link
-              href="/books"
-              className="type-body-sm mt-4 inline-block text-primary-hover hover:underline"
-            >
-              جست‌وجوی کتاب
-            </Link>
-          ) : null}
-        </div>
+              : "وقتی کسی برای کتاب‌های شما درخواست امانت ثبت کند، اینجا نمایش داده می‌شود."
+          }
+          action={
+            outgoing ? (
+              <LinkButton href="/books" size="sm">
+                جست‌وجوی کتاب
+              </LinkButton>
+            ) : undefined
+          }
+        />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-4">
           {page.data.map((request) => (
             <li key={request.id}>
               <RequestCard

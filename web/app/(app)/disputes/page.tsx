@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Scale } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/domain/status-badge";
 import { JalaliDate } from "@/components/format/jalali-date";
 import { formatJalaliDate } from "@/lib/format";
@@ -20,26 +21,24 @@ export default async function DisputesPage() {
   return (
     <Container size="reading">
       <PageHeader
+        eyebrow="رسیدگی"
         title="اختلاف‌ها"
         description="پرونده‌های اختلاف مربوط به امانت‌های شما."
       />
 
       {page.data.length === 0 ? (
-        <div className="rounded-md border border-dashed border-border p-8 text-center">
-          <Scale aria-hidden className="mx-auto mb-2 size-8 text-ink-subtle" />
-          <p className="type-body text-ink">پروندهٔ اختلافی ندارید.</p>
-          <p className="type-caption mt-1 text-ink-muted">
-            در صورت آسیب یا مفقودی کتاب، از صفحهٔ امانت می‌توانید اختلاف ثبت
-            کنید. شرایط ثبت در صفحهٔ هر امانت نمایش داده می‌شود.
-          </p>
-        </div>
+        <EmptyState
+          icon={Scale}
+          title="پروندهٔ اختلافی ندارید"
+          hint="در صورت آسیب یا مفقودی کتاب، از صفحهٔ امانت می‌توانید اختلاف ثبت کنید. شرایط ثبت در صفحهٔ هر امانت نمایش داده می‌شود."
+        />
       ) : (
-        <ul className="flex flex-col divide-y divide-border rounded-md border border-border bg-surface">
+        <ul className="mt-6 flex flex-col divide-y divide-border border-y border-border">
           {page.data.map((dispute) => (
             <li key={dispute.id}>
               <Link
                 href={`/disputes/${dispute.id}`}
-                className="flex flex-wrap items-center gap-3 p-4 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                className="flex flex-wrap items-center gap-3 py-4 hover:bg-surface-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">

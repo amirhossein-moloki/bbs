@@ -28,13 +28,14 @@ export default async function OnboardingPage({
 
   const me = await getMe();
   const cities = await listCities();
+  const cityId = me.city.id > 0 ? me.city.id : (cities[0]?.id ?? 0);
 
   return (
     <OnboardingForm
       cities={cities}
       initial={{
         display_name: me.display_name ?? "",
-        city_id: me.city.id,
+        city_id: cityId,
         bio: me.bio ?? "",
       }}
       next={next}

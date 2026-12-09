@@ -53,8 +53,9 @@ export default async function AdminLoanDetailPage({
             <BookCover title={loan.book.title} src={loan.book.cover_url} />
           </span>
           <div className="flex flex-col gap-1">
+            <p className="eyebrow">امانت</p>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="type-h2 text-ink">{loan.book.title}</h1>
+              <h1 className="type-h1 text-ink">{loan.book.title}</h1>
               <StatusBadge meta={status.loan(loan.status)} />
               {loan.overdue_days > 0 ? (
                 <span className="type-caption rounded-pill bg-danger-soft px-2 py-0.5 text-danger">
@@ -90,9 +91,9 @@ export default async function AdminLoanDetailPage({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-          <h2 className="type-h3 text-ink">طرفین</h2>
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="flex flex-col gap-2 border-t border-border pt-4">
+          <h2 className="type-label text-ink">طرفین</h2>
           {[
             { label: "صاحب کتاب", party: loan.owner },
             { label: "کتاب‌گیرنده", party: loan.borrower },
@@ -114,8 +115,8 @@ export default async function AdminLoanDetailPage({
           </p>
         </section>
 
-        <section className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-          <h2 className="type-h3 text-ink">پرداخت و بازگشت وجه</h2>
+        <section className="flex flex-col gap-2 border-t border-border pt-4">
+          <h2 className="type-label text-ink">پرداخت و بازگشت وجه</h2>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2 type-body-sm">
             <dt className="text-ink-muted">وضعیت پرداخت</dt>
             <dd>
@@ -149,9 +150,9 @@ export default async function AdminLoanDetailPage({
         </section>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-          <h2 className="type-h3 text-ink">زمان‌های کلیدی و کدها</h2>
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="flex flex-col gap-2 border-t border-border pt-4">
+          <h2 className="type-label text-ink">زمان‌های کلیدی و کدها</h2>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2 type-body-sm">
             <dt className="text-ink-muted">مهلت بازگشت</dt>
             <dd className="text-ink">
@@ -189,8 +190,8 @@ export default async function AdminLoanDetailPage({
           </p>
         </section>
 
-        <section className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-          <h2 className="type-h3 text-ink">اختلاف‌ها</h2>
+        <section className="flex flex-col gap-2 border-t border-border pt-4">
+          <h2 className="type-label text-ink">اختلاف‌ها</h2>
           {loan.disputes.length === 0 ? (
             <p className="type-body-sm text-ink-muted">اختلافی برای این امانت ثبت نشده است.</p>
           ) : (
@@ -217,8 +218,8 @@ export default async function AdminLoanDetailPage({
         </section>
       </div>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="type-h3 text-ink">رویدادها</h2>
+      <section className="flex flex-col gap-3 border-t border-border pt-4">
+        <h2 className="type-label text-ink">رویدادها</h2>
         <ol className="relative flex flex-col gap-3 border-s border-border ps-4">
           {loan.events.map((event) => (
             <li key={event.id} className="flex flex-col gap-0.5">

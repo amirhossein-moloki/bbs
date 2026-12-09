@@ -26,9 +26,9 @@ No horizontal scrolling at any width; minimum tap target 44 × 44 px.
 | Range | Navigation | Grids | Cards | Forms |
 |---|---|---|---|---|
 | < 768 | Bottom tab bar; header title + notifications; full width content | Book grid 2 col | Full-bleed list rows or stacked cards, 16 px padding | Single column, full-width controls |
-| 768–1023 | Top nav bar; content in 1120 container with side padding | Book grid 3 col | Cards in grid, 24 px padding | Single column, max 560 |
-| ≥ 1024 | Top nav bar (admin: sidebar) | Book grid 4 col | Two-column detail pages | Two-column field rows (md) |
-| ≥ 1280 | Same as lg; content capped at 1120 | Book grid 5 col | Same | Same |
+| 768–1023 | Top nav bar; content in 1200 container with side padding | Book grid 3 col | Cards in grid, 24 px padding | Single column, max 560 |
+| ≥ 1024 | Top nav bar (admin: forest rail) | Book grid 4 col | Two-column detail pages | Two-column field rows (md) |
+| ≥ 1280 | Same as lg; content capped at 1200 | Book grid 5 col | Same | Same |
 
 ## 3. Per-Surface Rules
 
@@ -40,7 +40,10 @@ No horizontal scrolling at any width; minimum tap target 44 × 44 px.
   at `md`+ filters become an inline filter bar above the grid.
 - Book detail: single column on mobile (gallery → title/author → meta → owner card →
   request CTA fixed at the bottom); at `lg`, two columns (gallery 55%, info 45%).
-- Legal/reading pages: 720 px reading container, `type-body`, 16 → 24 px padding.
+- Legal/reading pages: 720 px reading container, `type-body`, 16 → 24 px padding; at
+  `lg` a sticky 220 px contents rail sits beside the reading column and is hidden below.
+- Auth: single column below `lg`; at `lg` a forest statement pane + 420 px form pane.
+- Landing: shelf of covers 2–3 columns; forest trust band is full-bleed at every size.
 
 ### Authenticated app
 
@@ -57,10 +60,11 @@ No horizontal scrolling at any width; minimum tap target 44 × 44 px.
 
 ### Admin console
 
-- ≥1024: 240 px sidebar + content, data tables.
-- <1024: sidebar becomes a drawer behind a menu button; tables become horizontally
-  scrollable inside their card (wrap in `overflow-x-auto`); key columns (ID, status,
-  amount, action) stay visible first in RTL order.
+- ≥768: forest rail 264 px (sticky, full height) + content, data tables.
+- <768: rail collapses to a wrapped nav band under the logo (items wrap, no horizontal
+  scroll, no drawer); tables become horizontally scrollable inside their card (wrap in
+  `overflow-x-auto`); key columns (ID, status, amount, action) stay visible first in RTL
+  order.
 - Admin is not optimized below 768; usable, but operations assume desktop.
 
 ## 4. Images and Media

@@ -85,7 +85,8 @@ No keyboard trap may exist. Modals must not steal focus on page load.
 ## 7. Motion and Animation
 
 - `prefers-reduced-motion: reduce` disables overlay/dialog/sheet/toast entrance
-  animations (global rule in `globals.css`).
+  animations (global rule in `globals.css`) and in-page smooth scrolling. The book-card
+  hover lift is transform/shadow only and never carries information.
 - No auto-playing video or looping background motion.
 - Loading uses skeletons/spinners, not flashing. Nothing flashes more than 3 times/second.
 - Countdown text updates at most once per second and is not a live region (avoid

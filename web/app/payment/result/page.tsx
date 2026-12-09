@@ -58,74 +58,104 @@ export default async function PaymentResultPage({
     loan.status === "expired" ||
     (loan.status === "awaiting_payment" && isPast(loan.payment.deadline_at));
 
+  const title = paid
+    ? "پرداخت تأیید شد"
+    : expired
+      ? "مهلت پرداخت تمام شده است"
+      : "پرداخت انجام نشد";
+
   return (
     <Shell>
-      <div className="flex flex-col items-center gap-3 text-center">
-        {paid ? (
-          <CircleCheck aria-hidden className="size-12 text-success" />
-        ) : (
-          <CircleX aria-hidden className="size-12 text-danger" />
-        )}
-        <h1 className="type-h2 text-ink">
-          {paid ? "پرداخت تأیید شد" : expired ? "مهلت پرداخت تمام شده است" : "پرداخت انجام نشد"}
-        </h1>
-        <p className="type-body text-ink-muted">
-          {paid
-            ? "هزینهٔ مشارکت با موفقیت ثبت شد. اکنون می‌توانید با صاحب کتاب برای تحویل هماهنگ کنید."
-            : expired
-              ? "این امانت به دلیل پایان مهلت پرداخت منقضی شده است. برای امانت این کتاب باید درخواست جدیدی ثبت کنید."
-              : "پرداخت کامل نشد یا لغو شد. تا پایان مهلت می‌توانید دوباره تلاش کنید."}
-        </p>
-        <p className="type-body-sm rounded-sm bg-surface-muted px-3 py-1.5 text-ink">
-          مبلغ: <Money irr={loan.payment.amount_irr} /> · وضعیت:{" "}
-          {paid ? "پرداخت‌شده" : "پرداخت‌نشده"}
-        </p>
-        {loan.payment.deadline_at && !paid ? (
-          <p className="type-caption inline-flex items-center gap-1 text-ink-muted">
-            <Clock3 aria-hidden className="size-4" />
-            مهلت پرداخت: {formatJalaliDateTime(loan.payment.deadline_at)}
-          </p>
-        ) : null}
-        {loan.payment.paid_at ? (
-          <p className="type-caption text-ink-muted">
-            زمان تأیید: {formatJalaliDateTime(loan.payment.paid_at)}
-          </p>
-        ) : null}
-      </div>
+      <div className="flex flex-col">
+        <p className="eyebrow">رسید پرداخت</p>
+        <div className="mt-4 flex items-start gap-4">
+          {paid ? (
+            <CircleCheck aria-hidden className="mt-0.5 size-9 shrink-0 text-success" />
+          ) : (
+            <CircleX aria-hidden className="mt-0.5 size-9 shrink-0 text-danger" />
+          )}
+          <div className="flex flex-col gap-2">
+            <h1 className="type-h2 text-ink">{title}</h1>
+            <p className="type-body leading-7 text-ink-muted">
+              {paid
+                ? "هزینهٔ مشارکت با موفقیت ثبت شد. اکنون می‌توانید با صاحب کتاب برای تحویل هماهنگ کنید."
+                : expired
+                  ? "این امانت به دلیل پایان مهلت پرداخت منقضی شده است. برای امانت این کتاب باید درخواست جدیدی ثبت کنید."
+                  : "پرداخت کامل نشد یا لغو شد. تا پایان مهلت می‌توانید دوباره تلاش کنید."}
+            </p>
+          </div>
+        </div>
 
-      <div className="mt-6 rounded-md border border-border bg-surface p-4">
-        <p className="type-label flex items-center gap-2 text-ink">
-          <ShieldCheck aria-hidden className="size-4 text-success" />
-          این نتیجه از وضعیت ثبت‌شده در سرور خوانده شده است
-        </p>
-        <p className="type-caption mt-1 text-ink-muted">
-          پارامترهای آدرس صفحه ملاک موفقیت پرداخت نیستند. اگر مبلغی از حساب شما
-          کسر شده اما نتیجه ناموفق است، پیش از تلاش دوباره با پشتیبانی تماس
-          بگیرید.
+        <dl className="mt-8 flex flex-col border-t border-border">
+          <ReceiptRow label="مبلغ مشارکت">
+            <Money irr={loan.payment.amount_irr} />
+          </ReceiptRow>
+          <ReceiptRow label="وضعیت پرداخت">
+            <span className={paid ? "text-success" : "text-danger"}>
+              {paid ? "پرداخت‌شده" : "پرداخت‌نشده"}
+            </span>
+          </ReceiptRow>
+          {loan.payment.deadline_at && !paid ? (
+            <ReceiptRow label="مهلت پرداخت">
+              <span className="inline-flex items-center gap-1">
+                <Clock3 aria-hidden className="size-4 text-ink-subtle" />
+                {formatJalaliDateTime(loan.payment.deadline_at)}
+              </span>
+            </ReceiptRow>
+          ) : null}
+          {loan.payment.paid_at ? (
+            <ReceiptRow label="زمان تأیید">
+              {formatJalaliDateTime(loan.payment.paid_at)}
+            </ReceiptRow>
+          ) : null}
+          <ReceiptRow label="کتاب">{loan.book.title}</ReceiptRow>
+        </dl>
+
+        <div className="mt-6 flex items-start gap-2 border-s-2 border-border-strong bg-surface-muted px-4 py-3">
+          <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-muted" />
+          <div>
+            <p className="type-body-sm text-ink">
+              این نتیجه از وضعیت ثبت‌شده در سرور خوانده شده است
+            </p>
+            <p className="type-caption mt-1 text-ink-muted">
+              پارامترهای آدرس صفحه ملاک موفقیت پرداخت نیستند. اگر مبلغی از حساب
+              شما کسر شده اما نتیجه ناموفق است، پیش از تلاش دوباره با پشتیبانی
+              تماس بگیرید.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
+          <LinkButton href="/loans" variant="secondary">
+            امانت‌های من
+          </LinkButton>
+          {paid ? (
+            <LinkButton href={`/loans/${loan.id}`}>مشاهدهٔ امانت</LinkButton>
+          ) : expired ? (
+            <LinkButton href={`/books/${loan.book.id}`}>ثبت درخواست جدید</LinkButton>
+          ) : loan.status === "awaiting_payment" ? (
+            <PaymentRetryButton loanId={loan.id} />
+          ) : (
+            <LinkButton href={`/loans/${loan.id}`}>مشاهدهٔ امانت</LinkButton>
+          )}
+        </div>
+
+        <p className="type-caption mt-8 text-center">
+          <Link href={`/loans/${loan.id}`} className="text-ink-muted hover:text-ink">
+            بازگشت به جزئیات امانت
+          </Link>
         </p>
       </div>
-
-      <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
-        <LinkButton href="/loans" variant="secondary">
-          امانت‌های من
-        </LinkButton>
-        {paid ? (
-          <LinkButton href={`/loans/${loan.id}`}>مشاهدهٔ امانت</LinkButton>
-        ) : expired ? (
-          <LinkButton href={`/books/${loan.book.id}`}>ثبت درخواست جدید</LinkButton>
-        ) : loan.status === "awaiting_payment" ? (
-          <PaymentRetryButton loanId={loan.id} />
-        ) : (
-          <LinkButton href={`/loans/${loan.id}`}>مشاهدهٔ امانت</LinkButton>
-        )}
-      </div>
-
-      <p className="type-caption mt-8 text-center">
-        <Link href={`/loans/${loan.id}`} className="text-ink-muted hover:text-ink">
-          بازگشت به جزئیات امانت
-        </Link>
-      </p>
     </Shell>
+  );
+}
+
+function ReceiptRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-b border-border py-3.5">
+      <dt className="type-body-sm text-ink-muted">{label}</dt>
+      <dd className="type-body-sm text-ink">{children}</dd>
+    </div>
   );
 }
 

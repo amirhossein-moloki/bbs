@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const sizes = {
-  shell: "max-w-[1120px]",
+  shell: "max-w-[1200px]",
   reading: "max-w-[720px]",
   form: "max-w-[560px]",
   auth: "max-w-[400px]",

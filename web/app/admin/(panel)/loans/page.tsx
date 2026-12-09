@@ -6,7 +6,7 @@ import { JalaliDate } from "@/components/format/jalali-date";
 import { requireAdmin } from "@/lib/server/auth";
 import { listAdminLoans } from "@/server/mock/admin";
 import { status } from "@/lib/status";
-import { toPersianDigits } from "@/lib/format";
+import { formatNumber, toPersianDigits } from "@/lib/format";
 
 export const metadata: Metadata = { title: "امانت‌ها" };
 export const dynamic = "force-dynamic";
@@ -38,16 +38,28 @@ export default async function AdminLoansPage({
   const result = listAdminLoans(admin, { q, status: statusFilter, page, limit: 20 });
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="type-h2 text-ink">امانت‌ها</h1>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <p className="eyebrow">فهرست</p>
+          <h1 className="type-h2 text-ink">امانت‌ها</h1>
+        </div>
+        <p className="type-caption text-ink-muted">
+          {formatNumber(result.meta.total)} امانت
+        </p>
+      </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-2" aria-label="جست‌وجوی امانت‌ها">
+      <form
+        method="get"
+        className="flex flex-wrap items-end gap-3 border-y border-border py-4"
+        aria-label="جست‌وجوی امانت‌ها"
+      >
         <label className="flex flex-col gap-1">
           <span className="type-caption text-ink-muted">جست‌وجو (کتاب، صاحب، کتاب‌گیرنده)</span>
           <input
             name="q"
             defaultValue={q}
-            className="type-body-sm h-10 w-64 rounded-sm border border-border bg-surface px-3 text-ink"
+            className="type-body-sm h-11 w-64 rounded-sm border border-border bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -55,7 +67,7 @@ export default async function AdminLoansPage({
           <select
             name="status"
             defaultValue={statusFilter}
-            className="type-body-sm h-10 rounded-sm border border-border bg-surface px-2 text-ink"
+            className="type-body-sm h-11 rounded-sm border border-border bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           >
             {STATUSES.map((option) => (
               <option key={option.value} value={option.value}>
@@ -64,22 +76,25 @@ export default async function AdminLoansPage({
             ))}
           </select>
         </label>
-        <button type="submit" className="type-body-sm h-10 rounded-sm bg-primary px-4 text-on-primary">
+        <button
+          type="submit"
+          className="type-body-sm h-11 rounded-sm bg-primary px-4 text-on-primary hover:bg-primary-hover"
+        >
           اعمال
         </button>
         {q || statusFilter !== "all" ? (
-          <Link href="/admin/loans" className="type-body-sm pb-2.5 text-ink-muted hover:text-ink">
+          <Link href="/admin/loans" className="type-body-sm pb-3.5 text-ink-muted hover:text-ink">
             پاک‌کردن
           </Link>
         ) : null}
       </form>
 
-      <div className="overflow-x-auto rounded-md border border-border">
-        <table className="w-full min-w-[860px] border-collapse bg-surface">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[860px] border-collapse">
           <thead>
-            <tr className="border-b border-border bg-surface-muted">
+            <tr className="border-b border-border-strong">
               {["کتاب", "صاحب", "کتاب‌گیرنده", "وضعیت", "مهلت بازگشت", "ثبت"].map((head) => (
-                <th key={head} scope="col" className="type-caption px-3 py-2 text-start font-medium text-ink-muted">
+                <th key={head} scope="col" className="type-caption px-3 py-2.5 text-start font-medium text-ink-muted">
                   {head}
                 </th>
               ))}
@@ -88,13 +103,13 @@ export default async function AdminLoansPage({
           <tbody>
             {result.data.length === 0 ? (
               <tr>
-                <td colSpan={6} className="type-body-sm px-3 py-8 text-center text-ink-muted">
+                <td colSpan={6} className="type-body-sm px-3 py-10 text-center text-ink-muted">
                   امانتی با این فیلتر یافت نشد.
                 </td>
               </tr>
             ) : (
               result.data.map((loan) => (
-                <tr key={loan.id} className="border-b border-border last:border-0 hover:bg-surface-muted/60">
+                <tr key={loan.id} className="border-b border-border hover:bg-surface-muted/60">
                   <td className="px-3 py-3">
                     <Link href={`/admin/loans/${loan.id}`} className="type-body-sm font-medium text-ink hover:underline">
                       {loan.book_title}

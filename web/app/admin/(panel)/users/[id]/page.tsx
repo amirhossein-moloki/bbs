@@ -43,8 +43,9 @@ export default async function AdminUserDetailPage({
         <div className="flex items-center gap-4">
           <Avatar name={user.display_name} size="lg" />
           <div className="flex flex-col gap-1">
+            <p className="eyebrow">حساب کاربری</p>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="type-h2 text-ink">{user.display_name}</h1>
+              <h1 className="type-h1 text-ink">{user.display_name}</h1>
               <StatusBadge meta={status.user(user.status)} />
             </div>
             <p className="type-body-sm text-ink-muted">
@@ -69,10 +70,10 @@ export default async function AdminUserDetailPage({
         />
       </div>
 
-      <section className="grid gap-4 rounded-md border border-border bg-surface p-4">
+      <section className="flex flex-col gap-2 border-y border-border py-4">
         <div className="flex flex-wrap items-center gap-2">
           <PhoneOff aria-hidden className="size-4 text-ink-muted" />
-          <h2 className="type-h3 text-ink">شمارهٔ تماس</h2>
+          <h2 className="type-label text-ink">شمارهٔ تماس</h2>
         </div>
         <p className="type-body-sm text-ink" dir="ltr">
           {user.phone_masked}
@@ -91,11 +92,11 @@ export default async function AdminUserDetailPage({
       ) : null}
 
       <section className="flex flex-col gap-3">
-        <h2 className="type-h3 text-ink">آخرین امانت‌ها</h2>
+        <h2 className="type-label text-ink">آخرین امانت‌ها</h2>
         {user.loans.length === 0 ? (
           <p className="type-body-sm text-ink-muted">هنوز امانتی ثبت نشده است.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-md border border-border bg-surface">
+          <ul className="divide-y divide-border border-y border-border">
             {user.loans.map((loan) => (
               <li key={loan.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                 <div className="flex flex-col gap-0.5">
@@ -114,11 +115,11 @@ export default async function AdminUserDetailPage({
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="type-h3 text-ink">اختلاف‌ها</h2>
+        <h2 className="type-label text-ink">اختلاف‌ها</h2>
         {user.disputes.length === 0 ? (
           <p className="type-body-sm text-ink-muted">اختلافی برای امانت‌های این کاربر ثبت نشده است.</p>
         ) : (
-          <ul className="divide-y divide-border rounded-md border border-border bg-surface">
+          <ul className="divide-y divide-border border-y border-border">
             {user.disputes.map((dispute) => (
               <li key={dispute.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">

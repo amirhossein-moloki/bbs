@@ -6,6 +6,7 @@ import { JalaliDate } from "@/components/format/jalali-date";
 import { requireAdmin } from "@/lib/server/auth";
 import { listUsers } from "@/server/mock/admin";
 import { status } from "@/lib/status";
+import { formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = { title: "کاربران" };
 export const dynamic = "force-dynamic";
@@ -33,16 +34,28 @@ export default async function AdminUsersPage({
   const result = listUsers(admin, { q, status: statusFilter, page, limit: 20 });
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="type-h2 text-ink">کاربران</h1>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <p className="eyebrow">فهرست</p>
+          <h1 className="type-h2 text-ink">کاربران</h1>
+        </div>
+        <p className="type-caption text-ink-muted">
+          {formatNumber(result.meta.total)} کاربر
+        </p>
+      </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-2" aria-label="جست‌وجوی کاربران">
+      <form
+        method="get"
+        className="flex flex-wrap items-end gap-3 border-y border-border py-4"
+        aria-label="جست‌وجوی کاربران"
+      >
         <label className="flex flex-col gap-1">
           <span className="type-caption text-ink-muted">جست‌وجو (نام، شماره، شناسه)</span>
           <input
             name="q"
             defaultValue={q}
-            className="type-body-sm h-10 w-64 rounded-sm border border-border bg-surface px-3 text-ink"
+            className="type-body-sm h-11 w-64 rounded-sm border border-border bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
             placeholder="مثلاً ۰۹۱۲ یا سارا"
           />
         </label>
@@ -51,7 +64,7 @@ export default async function AdminUsersPage({
           <select
             name="status"
             defaultValue={statusFilter}
-            className="type-body-sm h-10 rounded-sm border border-border bg-surface px-2 text-ink"
+            className="type-body-sm h-11 rounded-sm border border-border bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           >
             {STATUSES.map((option) => (
               <option key={option.value} value={option.value}>
@@ -60,22 +73,25 @@ export default async function AdminUsersPage({
             ))}
           </select>
         </label>
-        <button type="submit" className="type-body-sm h-10 rounded-sm bg-primary px-4 text-on-primary">
+        <button
+          type="submit"
+          className="type-body-sm h-11 rounded-sm bg-primary px-4 text-on-primary hover:bg-primary-hover"
+        >
           اعمال
         </button>
         {q || statusFilter !== "all" ? (
-          <Link href="/admin/users" className="type-body-sm pb-2.5 text-ink-muted hover:text-ink">
+          <Link href="/admin/users" className="type-body-sm pb-3.5 text-ink-muted hover:text-ink">
             پاک‌کردن
           </Link>
         ) : null}
       </form>
 
-      <div className="overflow-x-auto rounded-md border border-border">
-        <table className="w-full min-w-[720px] border-collapse bg-surface text-start">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] border-collapse">
           <thead>
-            <tr className="border-b border-border bg-surface-muted">
+            <tr className="border-b border-border-strong">
               {["کاربر", "شمارهٔ موبایل", "شهر", "عضویت", "امانت‌ها", "وضعیت"].map((head) => (
-                <th key={head} scope="col" className="type-caption px-3 py-2 text-start font-medium text-ink-muted">
+                <th key={head} scope="col" className="type-caption px-3 py-2.5 text-start font-medium text-ink-muted">
                   {head}
                 </th>
               ))}
@@ -84,13 +100,13 @@ export default async function AdminUsersPage({
           <tbody>
             {result.data.length === 0 ? (
               <tr>
-                <td colSpan={6} className="type-body-sm px-3 py-8 text-center text-ink-muted">
+                <td colSpan={6} className="type-body-sm px-3 py-10 text-center text-ink-muted">
                   کاربری با این فیلتر یافت نشد.
                 </td>
               </tr>
             ) : (
               result.data.map((user) => (
-                <tr key={user.id} className="border-b border-border last:border-0 hover:bg-surface-muted/60">
+                <tr key={user.id} className="border-b border-border hover:bg-surface-muted/60">
                   <td className="px-3 py-3">
                     <Link href={`/admin/users/${user.id}`} className="type-body-sm font-medium text-ink hover:underline">
                       {user.display_name}
@@ -106,7 +122,7 @@ export default async function AdminUsersPage({
                   <td className="type-caption px-3 py-3 text-ink-muted">
                     <JalaliDate value={user.joined_at} style="short" />
                   </td>
-                  <td className="type-body-sm px-3 py-3 text-ink">
+                  <td className="type-body-sm px-3 py-3 tabular-nums text-ink">
                     {user.loans_count.toLocaleString("fa-IR")}
                   </td>
                   <td className="px-3 py-3">

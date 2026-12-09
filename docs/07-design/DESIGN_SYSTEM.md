@@ -29,11 +29,13 @@ Implementation: `web/app/globals.css` (tokens, type utilities, base styles),
 
 ## 2. Design Direction — "کتابخانهٔ آرام" (A Quiet Library)
 
-Retained from ADR-022; palette values per ADR-034. The interface should feel like a
-calm reading room: near-white neutral ground, white surfaces, a single emerald brand
-hue used sparingly, generous Persian typography, and no visual noise. Users are lending
-personal property to strangers; the UI's job is to feel trustworthy, orderly, and
-human — not clever or promotional.
+Retained from ADR-022; palette values per ADR-034; the editorial layout layer is
+ADR-035. The interface should feel like a calm reading room: near-white neutral ground,
+white surfaces, a single emerald brand hue used sparingly, generous Persian typography,
+and no visual noise. Editorial structure — eyebrow labels, hairline section rules, a
+deep forest surface for full-bleed bands — gives the calm a point of view without
+becoming decorative. Users are lending personal property to strangers; the UI's job is
+to feel trustworthy, orderly, and human — not clever or promotional.
 
 Rejected alternatives (documented in DESIGN_BRIEF.md): generic Persian SaaS blue; a
 colorful social-network look; a "startup gradient" style.
@@ -44,10 +46,13 @@ colorful social-network look; a "startup gradient" style.
 - **Accent** — same emerald family (no second accent); highlights/rating stars use the
   emerald tokens.
 - **Ground** paper `#F7F8F7`; surfaces white; ink `#171C19`.
+- **Forest** `#10241D` — deep ink-green neutral surface for full-bleed bands, the auth
+  aside, and the admin rail; text `on-ink` `#F3F6F1`. Not a brand accent; emerald text
+  is never placed on it.
 - **Success** `#2C7549`, **warning text** `#8A5A12`, **danger** `#B4443A`, **info**
   `#2B5F9A`. (Success/warning values are accessibility-driven updates to the ADR-022
   draft; see COLOR_PALETTE.md §4.)
-- **Typeface** Vazirmatn only, weights 400/500/700, scale 12–40.
+- **Typeface** Vazirmatn only, weights 400/500/700/800, scale 12–64.
 - **Direction** RTL-first; Persian digits; Jalali dates; Toman display (IRR internally).
 - **Motion** short fades/slides (150–200 ms); nothing decorative.
 - **Theme** light only in MVP; semantic layer is dark-ready.
@@ -83,10 +88,15 @@ Two layers in `web/app/globals.css`:
    …) — exposed to Tailwind via `@theme inline` as utilities: `bg-surface`,
    `text-ink-muted`, `border-border`, `bg-primary-soft`, `text-danger`.
 
-Also in the theme: `--font-sans` (Vazirmatn stack), `--radius-sm|md|pill`,
-`--shadow-card|modal`, named z-index utilities (`z-sticky`, `z-dropdown`, `z-overlay`,
-`z-modal`, `z-toast`), and motion utilities (`animate-overlay`, `animate-dialog`,
-`animate-sheet`, `animate-toast`) which are disabled under `prefers-reduced-motion`.
+Also in the theme: `--font-sans` (Vazirmatn stack), `--radius-sm|md|lg|pill`,
+`--shadow-card|lift|modal`, named z-index utilities (`z-sticky`, `z-dropdown`,
+`z-overlay`, `z-modal`, `z-toast`), and motion utilities (`animate-overlay`,
+`animate-dialog`, `animate-sheet`, `animate-toast`) which are disabled under
+`prefers-reduced-motion`.
+
+Semantic ink-surface utilities: `bg-surface-ink`, `bg-surface-ink-raised`, `text-on-ink`,
+`text-on-ink-muted`, `border-on-ink-border`. Use them as a set; never mix `text-ink` on
+forest or `text-on-ink` on paper.
 
 Rules:
 - Feature code uses **semantic utilities + `.type-*` classes** only.
@@ -102,6 +112,9 @@ Rules:
 - Selection: emerald-soft background, ink text.
 - Inputs render at ≥16 px to avoid iOS zoom; `font-family` inherits Vazirmatn.
 - Scrollbars use default browser styling (no custom scrollbar art).
+- Headings use `text-wrap: balance`, paragraphs `text-wrap: pretty`. Smooth scrolling
+  applies only inside `prefers-reduced-motion: no-preference` (for in-page contents
+  links).
 
 ## 7. Component Contract
 
@@ -144,7 +157,8 @@ Full copy rules and critical-action UX: UI_GUIDELINES.md.
 
 Rules: motion clarifies state change only; no bounce, parallax, or looping animation; all
 entrance animations disabled under reduced motion; no animation longer than 250 ms except
-skeletons.
+skeletons and the book-card hover lift (~300 ms, transform + shadow only). In-page anchor
+scrolling is smooth only when reduced motion is not requested.
 
 ## 10. Iconography
 
@@ -157,8 +171,9 @@ skeletons.
 
 ## 11. Elevation and Radii
 
-- Cards: 1 px border + `shadow-card`; radius 12. Inputs/buttons: radius 8. Badges and
-  avatars: pill/round.
+- Cards: 1 px border, no default shadow (ADR-035); radius 12. Book covers and primary
+  buttons carry `shadow-card`; only hover-lifted book cards use `shadow-lift`.
+  Inputs/buttons: radius 8. Badges and avatars: pill/round.
 - Modals/sheets/dropdowns/toasts: `shadow-modal` and the overlay backdrop.
 - No gradients, no glassmorphism, no heavy drop shadows.
 

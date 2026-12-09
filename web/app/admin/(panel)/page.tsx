@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { Stat } from "@/components/common/stat";
 import { Money } from "@/components/format/money";
 import { requireAdmin } from "@/lib/server/auth";
@@ -17,19 +18,20 @@ export default async function AdminDashboardPage() {
   const data = getDashboard(admin);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="type-h2 text-ink">داشبورد عملیات</h1>
-        <p className="type-body-sm mt-1 text-ink-muted">
-          نمای کلی وضعیت کتابخانه بر اساس آمار ثبت‌شده در سامانه.
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-2 border-b border-border pb-6">
+        <p className="eyebrow">نمای کلی</p>
+        <h1 className="type-h1 text-ink">داشبورد عملیات</h1>
+        <p className="type-body-sm text-ink-muted">
+          وضعیت کتابخانه بر اساس آمار ثبت‌شده در سامانه.
         </p>
       </div>
 
       <section aria-labelledby="kpi-users">
-        <h2 id="kpi-users" className="type-label mb-2 text-ink-muted">
+        <h2 id="kpi-users" className="type-label mb-3 text-ink-muted">
           کاربران و محتوا
         </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4">
           <Stat label="کاربران" value={formatNumber(data.users)} />
           <Stat label="کتاب‌های فعال" value={formatNumber(data.active_listings)} />
           <Stat label="درخواست‌های امروز" value={formatNumber(data.requests_today)} />
@@ -38,20 +40,20 @@ export default async function AdminDashboardPage() {
       </section>
 
       <section aria-labelledby="kpi-loans">
-        <h2 id="kpi-loans" className="type-label mb-2 text-ink-muted">
+        <h2 id="kpi-loans" className="type-label mb-3 text-ink-muted">
           امانت‌ها بر اساس وضعیت
         </h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-border lg:grid-cols-6">
           {(Object.keys(data.loans_by_status) as LoanStatus[]).map((key) => (
             <Link
               key={key}
               href={`/admin/loans?status=${key}`}
-              className="rounded-md border border-border bg-surface p-3 transition-shadow hover:shadow-card"
+              className="group flex flex-col gap-1 px-4 py-4 transition-colors hover:bg-surface-muted"
             >
-              <p className="type-caption text-ink-muted">{status.loan(key).label}</p>
-              <p className="type-h3 mt-1 text-ink">
+              <span className="type-caption text-ink-muted">{status.loan(key).label}</span>
+              <span className="type-h3 tabular-nums text-ink">
                 {formatNumber(data.loans_by_status[key])}
-              </p>
+              </span>
             </Link>
           ))}
         </div>
@@ -65,39 +67,55 @@ export default async function AdminDashboardPage() {
       </section>
 
       <section aria-labelledby="kpi-ops">
-        <h2 id="kpi-ops" className="type-label mb-2 text-ink-muted">
+        <h2 id="kpi-ops" className="type-label mb-1 text-ink-muted">
           نیازمند پیگیری
         </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="border-t border-border">
           <Link
             href="/admin/disputes?status=open"
-            className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface p-4 hover:shadow-card"
+            className="group flex items-center justify-between gap-3 border-b border-border py-4"
           >
-            <div>
-              <p className="type-caption text-ink-muted">اختلاف‌های باز/در بررسی</p>
-              <p className="type-h3 mt-1 text-ink">{formatNumber(data.disputes_open)}</p>
+            <div className="flex items-baseline gap-3">
+              <span className="type-h3 tabular-nums text-ink">
+                {formatNumber(data.disputes_open)}
+              </span>
+              <span className="type-body-sm text-ink-muted">اختلاف باز یا در بررسی</span>
             </div>
-            <span className="type-body-sm text-primary-hover">صف اختلاف‌ها</span>
+            <span className="type-body-sm inline-flex items-center gap-1 text-primary-hover">
+              صف اختلاف‌ها
+              <ArrowLeft
+                aria-hidden
+                className="size-4 transition-transform group-hover:-translate-x-0.5"
+              />
+            </span>
           </Link>
           <Link
             href="/admin/loans?status=open"
-            className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface p-4 hover:shadow-card"
+            className="group flex items-center justify-between gap-3 border-b border-border py-4"
           >
-            <div>
-              <p className="type-caption text-ink-muted">بازگشت وجه در انتظار</p>
-              <p className="type-h3 mt-1 text-ink">{formatNumber(data.refunds_pending)}</p>
+            <div className="flex items-baseline gap-3">
+              <span className="type-h3 tabular-nums text-ink">
+                {formatNumber(data.refunds_pending)}
+              </span>
+              <span className="type-body-sm text-ink-muted">بازگشت وجه در انتظار</span>
             </div>
-            <span className="type-body-sm text-primary-hover">امانت‌ها</span>
+            <span className="type-body-sm inline-flex items-center gap-1 text-primary-hover">
+              امانت‌ها
+              <ArrowLeft
+                aria-hidden
+                className="size-4 transition-transform group-hover:-translate-x-0.5"
+              />
+            </span>
           </Link>
         </div>
       </section>
 
       {admin.role === "admin" ? (
         <section aria-labelledby="kpi-finance">
-          <h2 id="kpi-finance" className="type-label mb-2 text-ink-muted">
+          <h2 id="kpi-finance" className="type-label mb-3 text-ink-muted">
             موجودی دفاتر
           </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
             <Stat
               label="موجودی صندوق"
               value={<Money irr={data.fund_balance_irr ?? 0} />}
@@ -111,7 +129,7 @@ export default async function AdminDashboardPage() {
           </div>
         </section>
       ) : (
-        <p className="type-caption rounded-sm border border-border bg-surface-muted p-3 text-ink-muted">
+        <p className="type-caption border-s-2 border-border-strong bg-surface-muted p-3 text-ink-muted">
           موجودی دفاتر مالی فقط برای مدیر کل نمایش داده می‌شود.
         </p>
       )}

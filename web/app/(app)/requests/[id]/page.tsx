@@ -38,7 +38,7 @@ export default async function RequestDetailPage({
 
   return (
     <Container size="reading">
-      <nav aria-label="مسیر صفحه" className="type-caption mb-4 text-ink-muted">
+      <nav aria-label="مسیر صفحه" className="type-caption text-ink-muted">
         <Link href="/requests" className="hover:text-ink">
           درخواست‌ها
         </Link>
@@ -46,17 +46,21 @@ export default async function RequestDetailPage({
         <span className="text-ink">{request.book.title}</span>
       </nav>
 
-      <div className="flex flex-col gap-6">
-        <section className="flex flex-col gap-4 rounded-md border border-border bg-surface p-4 sm:p-6">
+      <div className="mt-4 flex flex-col gap-8">
+        <section className="flex flex-col gap-5 border-b border-border pb-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <Link href={`/books/${request.book.id}`} className="w-16 shrink-0" aria-label="صفحهٔ کتاب">
+            <div className="flex items-start gap-4">
+              <Link
+                href={`/books/${request.book.id}`}
+                className="w-20 shrink-0"
+                aria-label="صفحهٔ کتاب"
+              >
                 <BookCover title={request.book.title} src={request.book.cover_url} />
               </Link>
-              <div>
+              <div className="flex min-w-0 flex-col gap-1">
                 <h1 className="type-h2 text-ink">{request.book.title}</h1>
                 <p className="type-body-sm text-ink-muted">{request.book.author}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+                <div className="mt-1 flex flex-wrap items-center gap-2">
                   <StatusBadge meta={status.request(request.status)} />
                   <span className="type-caption text-ink-muted">
                     {incoming ? "درخواست دریافتی" : "درخواست ارسالی"}
@@ -71,7 +75,7 @@ export default async function RequestDetailPage({
             ) : null}
           </div>
 
-          <div className="flex items-center gap-3 rounded-sm bg-surface-muted p-3">
+          <div className="flex items-center gap-3 border-y border-border py-3">
             <Avatar
               name={request.counterparty.display_name}
               src={request.counterparty.avatar_url}
@@ -116,18 +120,18 @@ export default async function RequestDetailPage({
           </dl>
 
           {request.status === "pending" ? (
-            <p className="type-body-sm rounded-sm bg-info-soft p-3 text-ink">
+            <p className="type-body-sm border-s-2 border-info bg-info-soft/60 px-4 py-3 text-ink">
               {incoming
                 ? "با پذیرش درخواست، سایر درخواست‌های در انتظار این کتاب به‌صورت خودکار رد می‌شوند. پس از پذیرش، امانت‌گیرنده ۲۴ ساعت برای پرداخت هزینهٔ مشارکت فرصت دارد."
                 : "درخواست شما در انتظار پاسخ صاحب کتاب است. می‌توانید تا قبل از پاسخ، درخواست را لغو کنید."}
             </p>
           ) : request.status === "accepted" && request.loan_id ? (
-            <p className="type-body-sm rounded-sm bg-success-soft p-3 text-ink">
+            <p className="type-body-sm border-s-2 border-success bg-success-soft/60 px-4 py-3 text-ink">
               این درخواست پذیرفته شده است. برای ادامهٔ فرایند (پرداخت، تحویل و
               بازگشت) به صفحهٔ امانت بروید.
             </p>
           ) : (
-            <p className="type-body-sm rounded-sm bg-surface-muted p-3 text-ink-muted">
+            <p className="type-body-sm border-s-2 border-border-strong bg-surface-muted px-4 py-3 text-ink-muted">
               {request.status === "expired"
                 ? "مهلت پاسخ به این درخواست به پایان رسیده است."
                 : request.status === "rejected"
@@ -136,27 +140,28 @@ export default async function RequestDetailPage({
             </p>
           )}
 
-          <div className="border-t border-border pt-4">
-            <RequestActions
-              requestId={request.id}
-              role={request.role}
-              status={request.status}
-              conversationId={request.conversation_id}
-              loanId={request.loan_id}
-              canAccept={request.can_accept}
-              canReject={request.can_reject}
-              canCancel={request.can_cancel}
-            />
-          </div>
+          <RequestActions
+            requestId={request.id}
+            role={request.role}
+            status={request.status}
+            conversationId={request.conversation_id}
+            loanId={request.loan_id}
+            canAccept={request.can_accept}
+            canReject={request.can_reject}
+            canCancel={request.can_cancel}
+          />
         </section>
 
-        <section className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-          <h2 className="type-body font-bold text-ink">گفت‌وگو</h2>
+        <section className="flex flex-col gap-2 border-t border-border pt-5">
+          <h2 className="type-label flex items-center gap-2 text-ink">
+            <MessagesSquare aria-hidden className="size-4 text-primary" />
+            گفت‌وگو
+          </h2>
           <p className="type-body-sm text-ink-muted">
             برای هماهنگی تحویل و دریافت کتاب می‌توانید با طرف مقابل پیام رد و
             بدل کنید. شمارهٔ تماس به‌صورت عمومی نمایش داده نمی‌شود.
           </p>
-          <div>
+          <div className="pt-1">
             <LinkButton
               href={`/chats/${request.conversation_id}`}
               size="sm"

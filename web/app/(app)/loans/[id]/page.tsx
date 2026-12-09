@@ -45,7 +45,7 @@ export default async function LoanDetailPage({
 
   return (
     <Container size="reading">
-      <nav aria-label="مسیر صفحه" className="type-caption mb-4 text-ink-muted">
+      <nav aria-label="مسیر صفحه" className="type-caption text-ink-muted">
         <Link href="/loans" className="hover:text-ink">
           امانت‌ها
         </Link>
@@ -53,40 +53,41 @@ export default async function LoanDetailPage({
         <span className="text-ink">{loan.book.title}</span>
       </nav>
 
-      <div className="flex flex-col gap-6">
-        <section className="rounded-md border border-border bg-surface p-4 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <Link href={`/books/${loan.book.id}`} className="w-16 shrink-0" aria-label="صفحهٔ کتاب">
-                <BookCover title={loan.book.title} src={loan.book.cover_url} />
-              </Link>
-              <div>
-                <h1 className="type-h2 text-ink">{loan.book.title}</h1>
-                <p className="type-body-sm text-ink-muted">{loan.book.author}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <StatusBadge meta={loanStatusMeta(loan)} />
-                  <span className="type-caption rounded-pill bg-surface-muted px-2 py-0.5 text-ink-muted">
-                    {loan.role === "owner" ? "شما صاحب کتاب هستید" : "شما امانت‌گیرنده هستید"}
-                  </span>
-                  {loan.overdue_days > 0 ? (
-                    <StatusBadge
-                      meta={{ label: `${toPersianDigits(loan.overdue_days)} روز تأخیر`, tone: "danger" }}
-                    />
-                  ) : null}
-                </div>
+      <div className="mt-4 flex flex-col gap-8">
+        <header className="flex flex-col gap-6 border-b border-border pb-6">
+          <div className="flex items-start gap-4">
+            <Link
+              href={`/books/${loan.book.id}`}
+              className="w-20 shrink-0"
+              aria-label="صفحهٔ کتاب"
+            >
+              <BookCover title={loan.book.title} src={loan.book.cover_url} />
+            </Link>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="type-h2 text-ink">{loan.book.title}</h1>
+              <p className="type-body-sm text-ink-muted">{loan.book.author}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <StatusBadge meta={loanStatusMeta(loan)} />
+                <span className="type-caption text-ink-muted">
+                  {loan.role === "owner" ? "شما صاحب کتاب هستید" : "شما امانت‌گیرنده هستید"}
+                </span>
+                {loan.overdue_days > 0 ? (
+                  <StatusBadge
+                    meta={{ label: `${toPersianDigits(loan.overdue_days)} روز تأخیر`, tone: "danger" }}
+                  />
+                ) : null}
               </div>
             </div>
           </div>
 
           {!isTerminal ? (
-            <div className="mt-5 overflow-x-auto pb-1">
+            <div className="overflow-x-auto pb-1">
               <LoanStepper status={loan.status} />
             </div>
           ) : (
             <Alert
               tone={loan.status === "expired" ? "warning" : "info"}
               title={loan.status === "expired" ? "این امانت منقضی شده است" : "این امانت لغو شده است"}
-              className="mt-4"
             >
               {loan.payment.status === "paid"
                 ? "اگر مبلغ پرداخت‌شده واجد شرایط بازگشت باشد، وضعیت بازگشت هزینه در بخش پرداخت نمایش داده می‌شود."
@@ -95,27 +96,27 @@ export default async function LoanDetailPage({
           )}
 
           {loan.next_action ? (
-            <div className="mt-4 rounded-sm bg-primary-soft p-3">
-              <p className="type-label text-primary-hover">اقدام بعدی</p>
+            <div className="border-s-2 border-primary bg-primary-soft/50 px-4 py-3">
+              <p className="type-caption font-medium text-primary-hover">اقدام بعدی</p>
               <p className="type-body-sm mt-0.5 text-ink">{loan.next_action}</p>
             </div>
           ) : null}
 
           {loan.actions.length > 0 ? (
-            <div className="mt-5 border-t border-border pt-4">
-              <h2 className="type-h3 mb-3 text-ink">اقدام‌ها</h2>
+            <div className="flex flex-col gap-3">
+              <h2 className="type-label text-ink">اقدام‌ها</h2>
               <LoanActionsPanel loan={loan} />
             </div>
           ) : null}
-        </section>
+        </header>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
           <section
             aria-labelledby="payment-info"
-            className="rounded-md border border-border bg-surface p-4"
+            className="flex flex-col gap-3 border-t border-border pt-4"
           >
-            <h2 id="payment-info" className="type-h3 mb-3 flex items-center gap-2 text-ink">
-              <Wallet aria-hidden className="size-5 text-ink-muted" />
+            <h2 id="payment-info" className="type-label flex items-center gap-2 text-ink">
+              <Wallet aria-hidden className="size-4 text-primary" />
               هزینهٔ مشارکت
             </h2>
             <dl className="flex flex-col gap-2">
@@ -173,10 +174,10 @@ export default async function LoanDetailPage({
 
           <section
             aria-labelledby="counterparty-info"
-            className="rounded-md border border-border bg-surface p-4"
+            className="flex flex-col gap-3 border-t border-border pt-4"
           >
-            <h2 id="counterparty-info" className="type-h3 mb-3 flex items-center gap-2 text-ink">
-              <ShieldCheck aria-hidden className="size-5 text-ink-muted" />
+            <h2 id="counterparty-info" className="type-label flex items-center gap-2 text-ink">
+              <ShieldCheck aria-hidden className="size-4 text-primary" />
               طرف مقابل
             </h2>
             <div className="flex items-center gap-3">
@@ -201,7 +202,7 @@ export default async function LoanDetailPage({
                 </div>
               </div>
             </div>
-            <div className="mt-3 rounded-sm bg-surface-muted p-3">
+            <div className="border-y border-border py-3">
               <p className="type-body-sm font-medium text-ink">
                 {loan.role === "owner" ? "امانت‌گیرنده" : "صاحب کتاب"}
               </p>
@@ -228,10 +229,10 @@ export default async function LoanDetailPage({
           {loan.code ? (
             <section
               aria-labelledby="code-state"
-              className="rounded-md border border-border bg-surface p-4 md:col-span-2"
+              className="flex flex-col gap-2 border-t border-border pt-4 md:col-span-2"
             >
-              <h2 id="code-state" className="type-h3 mb-2 flex items-center gap-2 text-ink">
-                <KeyRound aria-hidden className="size-5 text-ink-muted" />
+              <h2 id="code-state" className="type-label flex items-center gap-2 text-ink">
+                <KeyRound aria-hidden className="size-4 text-primary" />
                 {loan.code.kind === "handover" ? "کد تحویل" : "کد بازگشت"}
               </h2>
               <p className="type-body-sm text-ink-muted">
@@ -277,10 +278,10 @@ export default async function LoanDetailPage({
 
           <section
             aria-labelledby="renewal-info"
-            className="rounded-md border border-border bg-surface p-4"
+            className="flex flex-col gap-2 border-t border-border pt-4"
           >
-            <h2 id="renewal-info" className="type-h3 mb-2 flex items-center gap-2 text-ink">
-              <BookOpen aria-hidden className="size-5 text-ink-muted" />
+            <h2 id="renewal-info" className="type-label flex items-center gap-2 text-ink">
+              <BookOpen aria-hidden className="size-4 text-primary" />
               تمدید
             </h2>
             {loan.renewal_status === "none" ? (
@@ -302,9 +303,9 @@ export default async function LoanDetailPage({
 
           <section
             aria-labelledby="rating-info"
-            className="rounded-md border border-border bg-surface p-4"
+            className="flex flex-col gap-2 border-t border-border pt-4"
           >
-            <h2 id="rating-info" className="type-h3 mb-2 text-ink">
+            <h2 id="rating-info" className="type-label text-ink">
               امتیاز و اختلاف
             </h2>
             <p className="type-body-sm text-ink-muted">
@@ -336,7 +337,10 @@ export default async function LoanDetailPage({
           </section>
         </div>
 
-        <section aria-labelledby="loan-events" className="rounded-md border border-border bg-surface p-4">
+        <section
+          aria-labelledby="loan-events"
+          className="border-t border-border pt-6"
+        >
           <h2 id="loan-events" className="type-h3 mb-4 text-ink">
             رویدادها
           </h2>
