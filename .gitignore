@@ -39,3 +39,6 @@ tmp/
 .tmp-pg/
 *.dump
 *.sql.gz
+
+__pycache__/
+*.pyc
