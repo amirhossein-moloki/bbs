@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { toPersianDigits } from "@/lib/format";
 import type { LoanStatus } from "@/lib/types";
 
 const steps = [
@@ -51,7 +52,7 @@ export function LoanStepper({ status }: { status: LoanStatus }) {
                   !done && !active && "border-border bg-surface text-ink-subtle",
                 )}
               >
-                {done ? <Check aria-hidden className="size-4" /> : index + 1}
+                {done ? <Check aria-hidden className="size-4" /> : toPersianDigits(index + 1)}
               </span>
               <span
                 aria-hidden

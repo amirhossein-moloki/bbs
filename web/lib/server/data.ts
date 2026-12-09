@@ -233,6 +233,7 @@ interface ApiLoanDetail {
   my_rating_submitted: boolean;
   can_rate: boolean;
   can_create_dispute: boolean;
+  conversation_id?: string | null;
   next_action: string;
   created_at: string;
 }
@@ -427,7 +428,8 @@ function toLoanCounterparty(item: ApiLoanCounterparty): CounterpartySummary {
 const M4_ACTIONS = new Set(["dispute"]);
 
 function toPaymentStatus(raw: string): PaymentStatus {
-  return raw === "paid" || raw === "pending" ? raw : "failed";
+  if (raw === "paid" || raw === "pending" || raw === "refunded") return raw;
+  return "failed";
 }
 
 function toRefundStatus(raw: string): RefundStatus {
@@ -648,6 +650,7 @@ export async function getLoanDetail(id: string): Promise<LoanDetail> {
     can_rate: loan.can_rate,
     dispute: null,
     can_create_dispute: false,
+    conversation_id: loan.conversation_id ?? null,
     next_action: loan.next_action || null,
     created_at: loan.created_at,
   };

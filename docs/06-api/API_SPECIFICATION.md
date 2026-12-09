@@ -182,7 +182,7 @@ via loan cancel). Errors: REQ_005.
 summary, status, due_date, overdue_days, next_action.
 
 ### GET `/loans/:id`
-Participant only. Includes timeline (loan_events), payment summary (no provider internals),
+Participant only. Includes `conversation_id` (nullable), timeline (loan_events), payment summary (no provider internals; status includes `refunded` with `refund_status` populated for refunded payments),
 codes state (no plaintext), counterparty phone if shared, rating eligibility, dispute refs,
 and `actions` array computed server-side.
 
@@ -216,7 +216,7 @@ Borrower, `active`. 200 `{ "expires_in":600, "sent_to":"owner" }`.
 
 ### POST `/loans/:id/cancel`
 Participant, pre-handover. Body `{ "reason": "no_show|mutual|other", "note?":"..." }`.
-200 `{ "status":"cancelled", "refund_status":"processing|none" }`.
+200 `{ "status":"cancelled", "refund_status":"processing|completed|none" }`.
 Errors: REFUND_001, AUTHZ_001.
 
 ### POST `/loans/:id/renew`

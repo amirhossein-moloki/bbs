@@ -58,7 +58,7 @@ export default async function AdminDisputesPage({
           <select
             name="status"
             defaultValue={statusFilter}
-            className="type-body-sm h-11 rounded-sm border border-border bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            className="type-body-sm h-11 rounded-sm border border-border bg-surface ps-3 pe-7 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           >
             {STATUSES.map((option) => (
               <option key={option.value} value={option.value}>
@@ -76,7 +76,7 @@ export default async function AdminDisputesPage({
       </form>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] border-collapse">
+        <table className="w-full min-w-[640px] border-collapse">
           <thead>
             <tr className="border-b border-border-strong">
               {["پرونده", "کتاب", "نوع", "وضعیت", "مسئول", "قدمت", "ثبت"].map((head) => (

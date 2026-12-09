@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 const base = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8080";
 
@@ -15,13 +15,21 @@ export class ServerApiError extends Error {
 }
 
 export async function apiServer<T>(path: string): Promise<T> {
-  const jar = await cookies();
+  const [jar, incoming] = await Promise.all([cookies(), headers()]);
   const cookie = jar
     .getAll()
     .map((item) => `${item.name}=${item.value}`)
     .join("; ");
+  const forwardHeaders: Record<string, string> = {
+    Accept: "application/json",
+    Cookie: cookie,
+  };
+  const forwardedFor = incoming.get("x-forwarded-for");
+  const realIp = incoming.get("x-real-ip");
+  if (forwardedFor) forwardHeaders["x-forwarded-for"] = forwardedFor;
+  if (realIp) forwardHeaders["x-real-ip"] = realIp;
   const res = await fetch(`${base}/api/v1${path}`, {
-    headers: { Accept: "application/json", Cookie: cookie },
+    headers: forwardHeaders,
     cache: "no-store",
   });
   if (!res.ok) {

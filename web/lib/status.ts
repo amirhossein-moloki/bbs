@@ -74,6 +74,7 @@ const loanStatusMap: Record<LoanStatus, StatusMeta> = {
 const paymentStatusMap: Record<PaymentStatus, StatusMeta> = {
   pending: { label: "پرداخت‌نشده", tone: "warning" },
   paid: { label: "پرداخت‌شده", tone: "success" },
+  refunded: { label: "بازپرداخت‌شده", tone: "info" },
   failed: { label: "ناموفق", tone: "danger" },
 };
 

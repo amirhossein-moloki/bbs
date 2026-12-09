@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   BookOpenCheck,
@@ -10,6 +10,7 @@ import {
   Landmark,
   LibraryBig,
   LogOut,
+  Menu,
   MessageSquareText,
   Scale,
   ScrollText,
@@ -17,9 +18,10 @@ import {
   ShieldCheck,
   Users,
   Wallet,
+  X,
   type LucideIcon,
 } from "lucide-react";
-import { apiFetch } from "@/lib/api/client";
+import { adminApiFetch } from "@/lib/api/client";
 import { status } from "@/lib/status";
 import { cn } from "@/lib/cn";
 import type { AdminRole } from "@/lib/types";
@@ -83,62 +85,80 @@ export function AdminNav({
   capabilities: string[];
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const allowed = NAV_ITEMS.filter(
     (item) => item.capability === "all" || capabilities.includes(item.capability),
   );
 
   async function logout() {
+    if (loggingOut) return;
     setLoggingOut(true);
     try {
-      await apiFetch("/api/v1/admin/auth/logout", { method: "POST" });
+      await adminApiFetch("/api/v1/admin/auth/logout", { method: "POST", retry: false });
     } finally {
-      router.push("/admin/login");
-      router.refresh();
+      // Full navigation clears Next.js client router cache for the signed-out admin session.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/admin/login");
     }
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2 px-2 md:px-1">
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2 px-2 lg:px-1">
         <div className="min-w-0">
           <p className="type-body-sm truncate font-medium text-on-ink">{admin.name}</p>
           <p className="type-caption text-on-ink-muted">{status.adminRole(admin.role)}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => void logout()}
-          disabled={loggingOut}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-on-ink-muted hover:bg-on-ink/10 hover:text-on-ink disabled:opacity-50"
-          aria-label="خروج از پنل"
-          title="خروج از پنل"
-        >
-          <LogOut aria-hidden className="size-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => void logout()}
+            disabled={loggingOut}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-on-ink-muted hover:bg-on-ink/10 hover:text-on-ink disabled:opacity-50"
+            aria-label="خروج از پنل"
+            title="خروج از پنل"
+          >
+            <LogOut aria-hidden className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen((value) => !value)}
+            aria-expanded={drawerOpen}
+            aria-controls="admin-sidebar-nav"
+            className="type-caption inline-flex h-9 items-center gap-1.5 rounded-sm border border-on-ink-border px-2.5 text-on-ink hover:bg-on-ink/10 lg:hidden"
+          >
+            {drawerOpen ? <X aria-hidden className="size-4" /> : <Menu aria-hidden className="size-4" />}
+            منوی مدیریت
+          </button>
+        </div>
       </div>
 
       <nav
+        id="admin-sidebar-nav"
         aria-label="ناوبری مدیریت"
-        className="flex flex-wrap gap-1 pb-1 md:flex-col md:flex-nowrap md:pb-0"
+        className={cn(
+          "flex-col gap-1 pb-1 lg:flex lg:pb-0",
+          drawerOpen ? "flex" : "hidden",
+        )}
       >
         {allowed.map((item) => {
           const Icon = item.icon;
           const active = activeFor(pathname, item.href);
           return (
-            <div key={item.href} className="contents md:block">
+            <div key={item.href} className="block">
               {item.divider ? (
                 <div
                   aria-hidden
-                  className="mx-2 hidden border-t border-on-ink-border md:my-2 md:block"
+                  className="mx-2 my-2 border-t border-on-ink-border"
                 />
               ) : null}
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
+                onClick={() => setDrawerOpen(false)}
                 className={cn(
-                  "type-body-sm inline-flex shrink-0 items-center gap-2.5 rounded-sm px-3 py-2.5 text-on-ink-muted transition-colors hover:bg-on-ink/10 hover:text-on-ink",
-                  "md:w-full",
+                  "type-body-sm inline-flex w-full shrink-0 items-center gap-2.5 rounded-sm px-3 py-2 text-on-ink-muted transition-colors hover:bg-on-ink/10 hover:text-on-ink",
                   active && "bg-on-ink/10 font-medium text-on-ink",
                 )}
               >
@@ -153,7 +173,7 @@ export function AdminNav({
         })}
       </nav>
 
-      <div className="hidden border-t border-on-ink-border pt-4 md:block">
+      <div className="hidden border-t border-on-ink-border pt-4 lg:block">
         <p className="type-caption text-on-ink-muted/80">
           <ClipboardList aria-hidden className="mb-1 inline size-3.5" /> همهٔ اقدامات
           حساس در گزارش ممیزی ثبت می‌شود.

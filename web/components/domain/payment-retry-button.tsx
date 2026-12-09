@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { apiFetch, messageOf } from "@/lib/api/client";
+import { paymentNavigationTarget, type PaymentInitResponse } from "@/lib/payment";
 
 export function PaymentRetryButton({ loanId }: { loanId: string }) {
   const router = useRouter();
@@ -14,11 +15,13 @@ export function PaymentRetryButton({ loanId }: { loanId: string }) {
   async function retry() {
     setBusy(true);
     try {
-      const result = await apiFetch<{ redirect_url: string }>(
+      const result = await apiFetch<PaymentInitResponse>(
         `/api/v1/loans/${loanId}/payment`,
         { method: "POST" },
       );
-      router.push(result.redirect_url);
+      const nav = paymentNavigationTarget(loanId, result);
+      if (nav.mode === "internal") router.push(nav.url);
+      else window.location.assign(nav.url);
     } catch (error) {
       toast({ title: messageOf(error), tone: "danger" });
       setBusy(false);

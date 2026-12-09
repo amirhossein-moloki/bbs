@@ -83,7 +83,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     if (ok) return request<T>(path, { ...options, retry: false });
   }
   if (!res.ok) throw await readError(res);
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204) {
+    await res.text().catch(() => "");
+    return undefined as T;
+  }
   return (await res.json()) as T;
 }
 
@@ -103,4 +106,23 @@ export function messageOf(error: unknown): string {
 
 export function codeOf(error: unknown): string | null {
   return error instanceof ApiClientError ? error.code : null;
+}
+
+export function retryAfterOf(error: unknown): number | null {
+  if (!(error instanceof ApiClientError)) return null;
+  const raw = error.details?.retry_after_seconds;
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0
+    ? Math.ceil(raw)
+    : null;
+}
+
+export function messageWithRetryOf(error: unknown): string {
+  const base = messageOf(error);
+  const wait = retryAfterOf(error);
+  if (!wait) return base;
+  const text =
+    wait >= 60
+      ? `${Math.ceil(wait / 60).toLocaleString("fa-IR")} دقیقه`
+      : `${wait.toLocaleString("fa-IR")} ثانیه`;
+  return `${base} (امکان تلاش دوباره تا ${text} دیگر)`;
 }

@@ -45,7 +45,7 @@ export function NavLinks({
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "type-body-sm relative inline-flex h-16 items-center px-3 text-ink-muted transition-colors hover:text-ink",
+              "type-body-sm relative inline-flex h-16 items-center whitespace-nowrap px-3 text-ink-muted transition-colors hover:text-ink",
               "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-transparent",
               active && "font-medium text-ink after:bg-primary",
               itemClassName,

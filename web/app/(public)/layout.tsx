@@ -11,7 +11,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       <main id="main" className="flex-1">
         {children}
       </main>
-      <SiteFooter />
+      <SiteFooter authenticated={Boolean(viewer)} />
     </div>
   );
 }

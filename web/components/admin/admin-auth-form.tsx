@@ -1,17 +1,23 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CodeInput } from "@/components/ui/code-input";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { ApiClientError, apiFetch, codeOf, messageOf } from "@/lib/api/client";
+import {
+  ApiClientError,
+  apiFetch,
+  codeOf,
+  messageWithRetryOf,
+} from "@/lib/api/client";
 import { copy } from "@/lib/copy";
 import {
   isValidIranMobile,
   normalizePhoneInput,
+  safeNextPath,
 } from "@/lib/validation";
 import { toPersianDigits } from "@/lib/format";
 
@@ -30,6 +36,7 @@ export function AdminAuthForm({ next }: { next?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const verifyingRef = useRef(false);
   const devCode = process.env.NODE_ENV !== "production";
 
   async function requestCode() {
@@ -49,17 +56,19 @@ export function AdminAuthForm({ next }: { next?: string }) {
       setCode("");
       toast({ title: "کد ورود ارسال شد.", tone: "success" });
     } catch (err) {
-      setError(messageOf(err));
+      setError(messageWithRetryOf(err));
     } finally {
       setBusy(false);
     }
   }
 
   async function verify(entered = code) {
+    if (verifyingRef.current) return;
     if (!challenge || entered.length !== 6) {
       setError("کد شش‌رقمی را کامل وارد کنید.");
       return;
     }
+    verifyingRef.current = true;
     setError(null);
     setBusy(true);
     try {
@@ -67,19 +76,21 @@ export function AdminAuthForm({ next }: { next?: string }) {
         method: "POST",
         body: { challenge_id: challenge.challenge_id, code: entered },
       });
-      router.push(next && next.startsWith("/admin") ? next : "/admin");
+      const candidate = safeNextPath(next, "/admin");
+      router.push(candidate.startsWith("/admin") ? candidate : "/admin");
       router.refresh();
     } catch (err) {
       if (codeOf(err) === "AUTH_008") {
         setError("این شماره دسترسی مدیریت ندارد.");
       } else {
-        setError(messageOf(err));
+        setError(messageWithRetryOf(err));
         if (err instanceof ApiClientError) {
           const left = err.details?.attempts_left;
           setAttemptsLeft(typeof left === "number" ? left : null);
         }
       }
     } finally {
+      verifyingRef.current = false;
       setBusy(false);
     }
   }

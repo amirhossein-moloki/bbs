@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   Bell,
@@ -31,16 +30,17 @@ export interface AccountViewer {
 }
 
 export function AccountMenu({ viewer }: { viewer: AccountViewer }) {
-  const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogout() {
+    if (loggingOut) return;
     setLoggingOut(true);
     try {
-      await apiFetch("/api/v1/auth/logout", { method: "POST" });
+      await apiFetch("/api/v1/auth/logout", { method: "POST", retry: false });
     } finally {
-      router.push("/auth");
-      router.refresh();
+      // Full navigation clears Next.js client router cache for the signed-out session.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/auth");
     }
   }
 

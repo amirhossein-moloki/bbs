@@ -16,6 +16,7 @@ export default async function ForbiddenPage({
 
   return (
     <StatePage
+      asMain
       eyebrow="خطای دسترسی"
       code="۴۰۳"
       title="دسترسی شما به این بخش مجاز نیست"

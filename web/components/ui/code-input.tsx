@@ -52,13 +52,19 @@ export function CodeInput({
   }
 
   function handleChange(index: number, raw: string) {
-    const digit = toLatinDigits(raw).replace(/\D/g, "").slice(-1);
+    const digits = toLatinDigits(raw).replace(/\D/g, "");
     const chars = Array.from({ length }, (_, i) => value[i] ?? "");
-    chars[index] = digit;
-    setCode(chars.join("").trimEnd());
-    if (digit && index < length - 1) {
-      focusAt(index + 1);
+    if (!digits) {
+      chars[index] = "";
+      onChange(chars.join("").trimEnd());
+      return;
     }
+    for (let offset = 0; offset < digits.length && index + offset < length; offset += 1) {
+      chars[index + offset] = digits[offset];
+    }
+    const next = chars.join("").trimEnd();
+    setCode(next);
+    focusAt(Math.min(index + digits.length, length - 1));
   }
 
   function handleKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
@@ -113,7 +119,6 @@ export function CodeInput({
             inputMode="numeric"
             autoComplete={index === 0 ? "one-time-code" : "off"}
             pattern="[0-9]*"
-            maxLength={1}
             disabled={disabled}
             value={value[index] ?? ""}
             aria-label={`${label}، رقم ${toPersianDigits(index + 1)}`}

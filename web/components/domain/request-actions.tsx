@@ -19,6 +19,7 @@ export interface RequestActionsProps {
   canAccept?: boolean;
   canReject?: boolean;
   canCancel?: boolean;
+  hideDetailLink?: boolean;
 }
 
 export function RequestActions({
@@ -30,6 +31,7 @@ export function RequestActions({
   canAccept,
   canReject,
   canCancel,
+  hideDetailLink = false,
 }: RequestActionsProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -133,12 +135,14 @@ export function RequestActions({
           لغو درخواست
         </Button>
       ) : null}
-      <Link
-        href={`/requests/${requestId}`}
-        className="type-body-sm text-primary-hover underline underline-offset-4 hover:text-ink"
-      >
-        جزئیات
-      </Link>
+      {!hideDetailLink ? (
+        <Link
+          href={`/requests/${requestId}`}
+          className="type-body-sm text-primary-hover underline underline-offset-4 hover:text-ink"
+        >
+          جزئیات
+        </Link>
+      ) : null}
 
       <ConfirmDialog
         open={acceptOpen}

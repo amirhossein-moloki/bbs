@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BadgeCheck,
   CalendarPlus,
   HandCoins,
   KeyRound,
   PhoneCall,
+  RefreshCw,
   Star,
   TriangleAlert,
   XCircle,
@@ -21,6 +22,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { Money } from "@/components/format/money";
 import { ApiClientError, apiFetch, codeOf, messageOf } from "@/lib/api/client";
+import { toPersianDigits } from "@/lib/format";
+import { paymentNavigationTarget, type PaymentInitResponse } from "@/lib/payment";
 import { validateDisputeDescription } from "@/lib/validation";
 import type { DisputeDetail, LoanDetail, LoanActionKey } from "@/lib/types";
 
@@ -39,6 +42,11 @@ type DialogKind =
   | "rate"
   | "dispute";
 
+function remainingCooldownSeconds(until?: string | null): number {
+  if (!until) return 0;
+  return Math.max(0, Math.ceil((new Date(until).getTime() - Date.now()) / 1000));
+}
+
 export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -47,12 +55,25 @@ export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
-  const [reason, setReason] = useState("");
+  const [cancelReason, setCancelReason] = useState<"mutual" | "no_show" | "other">("mutual");
+  const [cancelNote, setCancelNote] = useState("");
   const [stars, setStars] = useState("5");
   const [comment, setComment] = useState("");
   const [disputeType, setDisputeType] = useState("damage");
   const [disputeDescription, setDisputeDescription] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [cooldownLeft, setCooldownLeft] = useState(() =>
+    remainingCooldownSeconds(loan.code?.cooldown_ends_at),
+  );
+
+  useEffect(() => {
+    const target = loan.code?.cooldown_ends_at;
+    const sync = () => setCooldownLeft(remainingCooldownSeconds(target));
+    sync();
+    if (!target || remainingCooldownSeconds(target) <= 0) return;
+    const timer = window.setInterval(sync, 1000);
+    return () => window.clearInterval(timer);
+  }, [loan.code?.cooldown_ends_at]);
 
   const actions = loan.actions;
 
@@ -107,23 +128,26 @@ export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
   async function pay() {
     await run(
       () =>
-        apiFetch<{ redirect_url: string }>(`/api/v1/loans/${loan.id}/payment`, {
+        apiFetch<PaymentInitResponse>(`/api/v1/loans/${loan.id}/payment`, {
           method: "POST",
         }),
       {
         after: (result) => {
-          router.push(result.redirect_url);
+          const nav = paymentNavigationTarget(loan.id, result);
+          if (nav.mode === "internal") router.push(nav.url);
+          else window.location.assign(nav.url);
         },
       },
     );
   }
 
   async function cancel() {
+    const trimmedNote = cancelNote.trim().slice(0, 500);
     await run(
       () =>
         apiFetch(`/api/v1/loans/${loan.id}/cancel`, {
           method: "POST",
-          body: { reason: reason.trim().slice(0, 300) },
+          body: { reason: cancelReason, note: trimmedNote || null },
         }),
       { success: "امانت لغو شد", after: () => setDialog(null) },
     );
@@ -188,12 +212,12 @@ export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
   async function togglePhoneShare() {
     setBusy(true);
     try {
-      const result = await apiFetch<{ my_phone_shared: boolean }>(
+      const result = await apiFetch<{ shared: boolean }>(
         `/api/v1/loans/${loan.id}/share-phone`,
         { method: loan.my_phone_shared ? "DELETE" : "POST" },
       );
       toast({
-        title: result.my_phone_shared
+        title: result.shared
           ? "شمارهٔ شما با طرف مقابل به اشتراک گذاشته شد."
           : "اشتراک شمارهٔ شما لغو شد.",
         tone: "success",
@@ -245,6 +269,11 @@ export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
   }
 
   const primary = primaryAction(actions);
+  const canResendCode =
+    (primary === "confirm_handover" || primary === "confirm_return") &&
+    Boolean(loan.code?.sent && !loan.code.locked);
+  const resendKind = primary === "confirm_handover" ? "send-handover" : "send-return";
+  const resendsExhausted = (loan.code?.resends_used ?? 0) >= 3;
 
   return (
     <div className="flex flex-col gap-2">
@@ -254,10 +283,25 @@ export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
           onClick={() => setDialog(dialogFor(primary))}
           className="w-full sm:w-auto"
         >
-          {labelFor(primary)}
+          {labelFor(primary, loan)}
         </Button>
       ) : null}
       <div className="flex flex-wrap gap-2">
+        {canResendCode ? (
+          <Button
+            variant="secondary"
+            disabled={cooldownLeft > 0 || resendsExhausted}
+            onClick={() => setDialog(resendKind)}
+          >
+            <RefreshCw aria-hidden className="size-4" />
+            {primary === "confirm_handover" ? "ارسال مجدد کد تحویل" : "ارسال مجدد کد بازگشت"}
+            {resendsExhausted
+              ? " (سقف ساعتی تکمیل شد)"
+              : cooldownLeft > 0
+                ? ` (${toPersianDigits(cooldownLeft)} ثانیه)`
+                : ""}
+          </Button>
+        ) : null}
         {actions
           .filter((action) => action !== primary)
           .map((action) => (
@@ -270,7 +314,7 @@ export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
               onClick={() => setDialog(dialogFor(action))}
             >
               {iconFor(action)}
-              {labelFor(action)}
+              {labelFor(action, loan)}
             </Button>
           ))}
       </div>
@@ -310,11 +354,23 @@ export function LoanActionsPanel({ loan }: { loan: LoanDetail }) {
           description="اگر پرداخت انجام شده و کتاب هنوز تحویل نشده باشد، هزینهٔ مشارکت بازگردانده می‌شود."
         >
           <div className="flex flex-col gap-4">
+            <Select
+              label="دلیل لغو"
+              value={cancelReason}
+              onChange={(event) =>
+                setCancelReason(event.target.value as "mutual" | "no_show" | "other")
+              }
+              options={[
+                { value: "mutual", label: "توافق دوطرفه / تغییر برنامه" },
+                { value: "no_show", label: "عدم حضور یا پاسخ‌گویی طرف مقابل" },
+                { value: "other", label: "سایر موارد" },
+              ]}
+            />
             <Textarea
-              label="دلیل لغو (اختیاری)"
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              maxLength={300}
+              label="توضیح تکمیلی (اختیاری)"
+              value={cancelNote}
+              onChange={(event) => setCancelNote(event.target.value)}
+              maxLength={500}
               hint="این توضیح برای طرف مقابل نمایش داده نمی‌شود."
             />
             {formError ? <p className="type-caption text-danger">{formError}</p> : null}
@@ -595,13 +651,9 @@ function CodeDialog({
           />
           {attemptsLeft !== null ? (
             <p className="type-caption text-warning">
-              تلاش‌های باقی‌مانده: {attemptsLeft.toLocaleString("fa-IR")}
+              تلاش‌های باقی‌مانده: {toPersianDigits(attemptsLeft)}
             </p>
           ) : null}
-          <p className="type-caption rounded-sm bg-surface-muted p-2 text-ink-muted">
-            حالت توسعه: کد آزمایشی ۱۲۳۴۵۶ است؛ در محیط واقعی کد تنها به موبایل
-            گیرندهٔ پیامک ارسال می‌شود.
-          </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={onClose} disabled={busy}>
               انصراف
@@ -660,7 +712,7 @@ function dialogFor(action: LoanActionKey): Exclude<DialogKind, null> {
   }
 }
 
-function labelFor(action: LoanActionKey): string {
+function labelFor(action: LoanActionKey, loan: LoanDetail): string {
   switch (action) {
     case "pay":
       return "پرداخت هزینهٔ مشارکت";
@@ -681,7 +733,7 @@ function labelFor(action: LoanActionKey): string {
     case "renew_reject":
       return "رد تمدید";
     case "share_phone":
-      return "اشتراک شمارهٔ تماس";
+      return loan.my_phone_shared ? "بستن اشتراک شماره" : "اشتراک شمارهٔ تماس";
     case "rate":
       return "ثبت امتیاز";
     case "dispute":

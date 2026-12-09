@@ -29,6 +29,11 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 
 ## Session Log
 
+### 2026-12-09 — Autonomous real-user browser E2E QA, bug fixes (22/23), and regression gates
+- **Browser QA Scope:** Executed 63 end-to-end user workflows via built-in internal `browser` subagents (`04b96979`, `ef9afa25`, `2a0da7ba`, `c67e3e21`, `fd9ac75b`, `07040339`, `f0e9f199`) across 3 coordinated lifecycles (`Loan #1` happy path + wrong/valid custody codes + chat + phone share + renewal + mutual 5-star ratings + Loan #2 pre-handover cancel/refund with PostgreSQL 0-sum ledger verification + Loan #3 interactive `/payment/mock` fail/retry/confirm + handover), RBAC checks (`Lender`, `Borrower`, `Full Admin`, `Support Staff`), and Desktop (`1280px`), Tablet (`768px`), and Mobile (`375px`) viewports (with offline `mock` payment/SMS adapters and unset `NEXT_PUBLIC_CHAT_WS_URL`).
+- **Bugs Found & Fixed:** Discovered 23 issues (`P0: 0`, `P1: 8`, `P2: 9`, `P3: 6`); fixed and re-verified 22 in browser (`BUG-01`..`BUG-22`), with 1 minor P3 UX issue left open (`BUG-23`, empty category `<Select>` placeholder cue on `/books/new`). Key fixes spanned `api/src/{handlers,services}/loans.rs` (`conversation_id`, `awaiting_handover` `share_phone`, `"refunded"` `refund_status`), `docs/06-api/{openapi.yaml,API_SPECIFICATION.md}`, `.env.dev` dev limits, `web/proxy.ts`, `web/lib/server/{api,auth,data}.ts`, `web/lib/{payment,status,types,validation,api/client}.ts`, and UI/domain/admin components/pages.
+- **Verification Gates & Deliverables:** Created `docs/10-testing/{E2E_TEST_PLAN.md,E2E_TEST_RESULTS.md,BUG_REPORT.md,REGRESSION_TEST_REPORT.md}`. Passed `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` (0 warnings), `cargo test` (`37 passed`), `npm run lint` (0 errors/warnings), `npm run typecheck`, `npm run test` (`7 files / 54 passed`, including 6 new tests in `web/tests/regressions.test.tsx`), `npm run build` (Next.js `16.5.1`, 15 static routes), and `redocly lint docs/06-api/openapi.yaml` (valid, 5 pre-existing warnings).
+
 ### 2026-12-09 — Admin CLI (`bss-admin`) + admin/user management API & UI
 - Added `bss-admin` CLI (`api/src/bin/bss_admin.rs`, wrapper `scripts/bss-admin`) with global
   flags (`--env-file`, `--json`, `--help`, `--version`), subcommands (`create`/`add` with

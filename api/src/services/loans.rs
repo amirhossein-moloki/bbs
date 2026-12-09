@@ -5,10 +5,10 @@ use uuid::Uuid;
 use crate::entities::{book_images, books, cities, loan_events, loans, payments, users};
 use crate::errors::{AppError, AppResult};
 use crate::repositories::{
-    books as books_repo, codes as codes_repo, events, loans as loans_repo,
-    notifications as notifications_repo, payments as payments_repo, phone_shares,
-    ratings as ratings_repo, reference, refunds as refunds_repo, settings as settings_repo,
-    users as users_repo,
+    books as books_repo, codes as codes_repo, conversations as conversations_repo, events,
+    loans as loans_repo, notifications as notifications_repo, payments as payments_repo,
+    phone_shares, ratings as ratings_repo, reference, refunds as refunds_repo,
+    settings as settings_repo, users as users_repo,
 };
 use crate::services::refunds as refunds_service;
 use crate::state::AppState;
@@ -371,6 +371,7 @@ pub struct LoanDetail {
     pub can_rate: bool,
     pub my_rating_submitted: bool,
     pub can_request_renewal: bool,
+    pub conversation_id: Option<Uuid>,
 }
 
 pub async fn list(
@@ -473,7 +474,10 @@ pub async fn detail(state: &AppState, user_id: Uuid, loan_id: Uuid) -> AppResult
     let events = events::list_for_loan(&state.db, loan.id).await?;
 
     let payments = payments_repo::find_for_loan(&state.db, loan.id).await?;
-    let refund_status = match payments.iter().find(|payment| payment.status == "paid") {
+    let refund_status = match payments
+        .iter()
+        .find(|payment| matches!(payment.status.as_str(), "paid" | "refunded"))
+    {
         Some(payment) => match refunds_repo::find_by_payment(&state.db, payment.id).await? {
             Some(refund) => match refund.status.as_str() {
                 "pending" | "processing" => "processing".to_string(),
@@ -492,6 +496,9 @@ pub async fn detail(state: &AppState, user_id: Uuid, loan_id: Uuid) -> AppResult
     let my_rating_submitted = ratings_repo::exists_for(&state.db, loan.id, user_id).await?;
     let can_rate = rating_open(state, &loan).await? && !my_rating_submitted;
     let can_request_renewal = can_request_renewal(&loan, &renewal_status);
+    let conversation_id = conversations_repo::find_by_request(&state.db, loan.request_id)
+        .await?
+        .map(|conversation| conversation.id);
 
     Ok(LoanDetail {
         loan,
@@ -509,6 +516,7 @@ pub async fn detail(state: &AppState, user_id: Uuid, loan_id: Uuid) -> AppResult
         can_rate,
         my_rating_submitted,
         can_request_renewal,
+        conversation_id,
     })
 }
 

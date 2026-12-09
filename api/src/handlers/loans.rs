@@ -112,6 +112,7 @@ pub struct LoanDetail {
     pub can_rate: bool,
     pub dispute: Option<serde_json::Value>,
     pub can_create_dispute: bool,
+    pub conversation_id: Option<Uuid>,
     pub next_action: &'static str,
     pub created_at: DateTime<Utc>,
 }
@@ -546,6 +547,7 @@ fn detail_view(state: &AppState, auth: &AuthUser, detail: loans::LoanDetail) -> 
         can_rate: detail.can_rate,
         dispute: None,
         can_create_dispute: false,
+        conversation_id: detail.conversation_id,
         next_action,
         created_at: detail.loan.created_at,
     }
@@ -570,6 +572,7 @@ fn actions(detail: &loans::LoanDetail, role: &str) -> Vec<&'static str> {
                 });
             }
             actions.push("cancel");
+            actions.push("share_phone");
         }
         "active" => {
             if role == "borrower" {

@@ -27,9 +27,9 @@ export function SiteHeader({ viewer }: { viewer: AccountViewer | null }) {
   return (
     <header className="sticky top-0 z-sticky border-b border-border bg-background/92 backdrop-blur">
       <Container className="flex h-16 items-center justify-between gap-4 md:h-[72px]">
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-6">
           <Logo />
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <NavLinks items={viewer ? memberItems : publicItems} />
           </div>
         </div>
@@ -38,7 +38,7 @@ export function SiteHeader({ viewer }: { viewer: AccountViewer | null }) {
           <Link
             href="/books"
             aria-label="جست‌وجوی کتاب"
-            className="hidden size-11 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink md:inline-flex"
+            className="hidden size-11 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink lg:inline-flex"
           >
             <Search aria-hidden className="size-5" />
           </Link>
@@ -61,12 +61,12 @@ export function SiteHeader({ viewer }: { viewer: AccountViewer | null }) {
                   </span>
                 ) : null}
               </Link>
-              <div className="hidden md:block">
+              <div className="hidden lg:block">
                 <AccountMenu viewer={viewer} />
               </div>
             </>
           ) : (
-            <LinkButton href="/auth" size="sm" className="hidden md:inline-flex">
+            <LinkButton href="/auth" size="sm" className="hidden lg:inline-flex">
               {copy.nav.login}
             </LinkButton>
           )}

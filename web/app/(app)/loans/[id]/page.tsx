@@ -42,6 +42,14 @@ export default async function LoanDetailPage({
   }
 
   const isTerminal = loan.status === "cancelled" || loan.status === "expired";
+  const refundMeta =
+    loan.refund_status !== "none"
+      ? status.refund(loan.refund_status)
+      : loan.payment.status === "paid" || loan.payment.status === "refunded"
+        ? loan.handover_at === null
+          ? { label: "قابل استرداد تا پیش از تحویل", tone: "info" as const }
+          : { label: "غیرقابل بازگشت پس از تحویل", tone: "neutral" as const }
+        : { label: "—", tone: "neutral" as const };
 
   return (
     <Container size="reading">
@@ -71,6 +79,11 @@ export default async function LoanDetailPage({
                 <span className="type-caption text-ink-muted">
                   {loan.role === "owner" ? "شما صاحب کتاب هستید" : "شما امانت‌گیرنده هستید"}
                 </span>
+                {loan.due_date ? (
+                  <span className="type-caption text-ink-muted">
+                    مهلت بازگشت: <JalaliDate value={loan.due_date} style="long" />
+                  </span>
+                ) : null}
                 {loan.overdue_days > 0 ? (
                   <StatusBadge
                     meta={{ label: `${toPersianDigits(loan.overdue_days)} روز تأخیر`, tone: "danger" }}
@@ -89,9 +102,11 @@ export default async function LoanDetailPage({
               tone={loan.status === "expired" ? "warning" : "info"}
               title={loan.status === "expired" ? "این امانت منقضی شده است" : "این امانت لغو شده است"}
             >
-              {loan.payment.status === "paid"
-                ? "اگر مبلغ پرداخت‌شده واجد شرایط بازگشت باشد، وضعیت بازگشت هزینه در بخش پرداخت نمایش داده می‌شود."
-                : "مبلغی برای این امانت پرداخت نشده است."}
+              {loan.refund_status === "refunded" || loan.payment.status === "refunded"
+                ? "هزینهٔ مشارکت پرداخت‌شده به حساب شما بازگردانده شد."
+                : loan.payment.status === "paid"
+                  ? "اگر مبلغ پرداخت‌شده واجد شرایط بازگشت باشد، وضعیت بازگشت هزینه در بخش پرداخت نمایش داده می‌شود."
+                  : "مبلغی برای این امانت پرداخت نشده است."}
             </Alert>
           )}
 
@@ -121,9 +136,21 @@ export default async function LoanDetailPage({
             </h2>
             <dl className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <dt className="type-body-sm text-ink-muted">مبلغ</dt>
+                <dt className="type-body-sm text-ink-muted">مبلغ کل</dt>
                 <dd className="type-body-sm font-medium text-ink">
                   <Money irr={loan.payment.amount_irr} />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="type-body-sm text-ink-muted">سهم صندوق جبران خسارت</dt>
+                <dd className="type-body-sm text-ink">
+                  <Money irr={loan.payment.fund_share_irr} />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="type-body-sm text-ink-muted">سهم پلتفرم</dt>
+                <dd className="type-body-sm text-ink">
+                  <Money irr={loan.payment.platform_share_irr} />
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
@@ -152,7 +179,7 @@ export default async function LoanDetailPage({
                 <div className="flex items-center justify-between gap-2">
                   <dt className="type-body-sm text-ink-muted">شمارهٔ پیگیری</dt>
                   <dd className="type-body-sm inline-flex items-center gap-1 text-ink" dir="ltr">
-                    <span>{toPersianDigits(loan.payment.reference)}</span>
+                    <span className="font-mono">{loan.payment.reference}</span>
                     <CopyButton value={loan.payment.reference} label="شمارهٔ پیگیری" />
                   </dd>
                 </div>
@@ -160,7 +187,13 @@ export default async function LoanDetailPage({
               <div className="flex items-center justify-between gap-2">
                 <dt className="type-body-sm text-ink-muted">وضعیت بازگشت هزینه</dt>
                 <dd>
-                  <StatusBadge meta={status.refund(loan.refund_status)} />
+                  {loan.refund_status !== "none" ||
+                  loan.payment.status === "paid" ||
+                  loan.payment.status === "refunded" ? (
+                    <StatusBadge meta={refundMeta} />
+                  ) : (
+                    <span className="type-body-sm text-ink-muted">—</span>
+                  )}
                 </dd>
               </div>
             </dl>
@@ -284,10 +317,17 @@ export default async function LoanDetailPage({
               <BookOpen aria-hidden className="size-4 text-primary" />
               تمدید
             </h2>
+            {loan.due_date ? (
+              <p className="type-body-sm font-medium text-ink">
+                مهلت بازگشت: <JalaliDate value={loan.due_date} style="long" />
+              </p>
+            ) : null}
             {loan.renewal_status === "none" ? (
               <p className="type-body-sm text-ink-muted">
                 تمدید ۱۵ روزهٔ امانت، یک‌بار و با تأیید صاحب کتاب ممکن است.
-                {loan.can_request_renewal ? " اکنون می‌توانید درخواست تمدید ثبت کنید." : ""}
+                {loan.role === "borrower" && loan.can_request_renewal
+                  ? " اکنون می‌توانید درخواست تمدید ثبت کنید."
+                  : ""}
               </p>
             ) : loan.renewal_status === "requested" ? (
               <p className="type-body-sm text-ink">
@@ -348,6 +388,12 @@ export default async function LoanDetailPage({
           <p className="type-caption mt-4 text-ink-subtle">
             ایجاد امانت: {formatJalaliDateTime(loan.created_at)}
             {loan.handover_at ? ` · تحویل: ${formatJalaliDateTime(loan.handover_at)}` : ""}
+            {loan.due_date ? (
+              <>
+                {" "}
+                · مهلت بازگشت: <JalaliDate value={loan.due_date} style="long" />
+              </>
+            ) : null}
             {loan.returned_at ? ` · بازگشت: ${formatJalaliDateTime(loan.returned_at)}` : ""}
           </p>
         </section>
@@ -356,7 +402,11 @@ export default async function LoanDetailPage({
           <LinkButton href="/loans" variant="secondary" size="sm">
             بازگشت به امانت‌ها
           </LinkButton>
-          <LinkButton href="/chats" variant="ghost" size="sm">
+          <LinkButton
+            href={loan.conversation_id ? `/chats/${loan.conversation_id}` : "/chats"}
+            variant="ghost"
+            size="sm"
+          >
             گفت‌وگو دربارهٔ این امانت
           </LinkButton>
         </div>

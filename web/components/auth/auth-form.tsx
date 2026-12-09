@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CodeInput } from "@/components/ui/code-input";
 import { Alert } from "@/components/ui/alert";
-import { apiFetch, ApiClientError, messageOf } from "@/lib/api/client";
+import { apiFetch, ApiClientError, messageWithRetryOf, retryAfterOf } from "@/lib/api/client";
 import { copy } from "@/lib/copy";
 import { toPersianDigits } from "@/lib/format";
 import { isValidIranMobile, normalizePhoneInput } from "@/lib/validation";
@@ -37,6 +37,7 @@ export function AuthForm({ next }: { next: string }) {
   const [cooldown, setCooldown] = useState(0);
   const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
   const timer = useRef<number | null>(null);
+  const verifyingRef = useRef(false);
 
   useEffect(() => {
     if (cooldown <= 0 && expiresIn <= 0) return;
@@ -70,13 +71,17 @@ export function AuthForm({ next }: { next: string }) {
       setAttemptsLeft(null);
       setStep("otp");
     } catch (err) {
-      setError(messageOf(err));
+      setError(messageWithRetryOf(err));
+      const retryAfter = retryAfterOf(err);
+      if (retryAfter) setCooldown(Math.min(retryAfter, 3600));
     } finally {
       setBusy(false);
     }
   }
 
   async function verify(entered = code) {
+    if (verifyingRef.current) return;
+    verifyingRef.current = true;
     setError(null);
     setBusy(true);
     try {
@@ -92,15 +97,18 @@ export function AuthForm({ next }: { next: string }) {
         router.push("/suspended");
         return;
       }
-      setError(messageOf(err));
+      setError(messageWithRetryOf(err));
       if (err instanceof ApiClientError) {
         const left = err.details?.attempts_left;
         if (typeof left === "number") setAttemptsLeft(left);
-        if (err.code === "AUTH_004" || err.code === "AUTH_002") {
+        const retryAfter = retryAfterOf(err);
+        if (retryAfter) setCooldown(Math.min(retryAfter, 3600));
+        else if (err.code === "AUTH_004" || err.code === "AUTH_002") {
           setCooldown(0);
         }
       }
     } finally {
+      verifyingRef.current = false;
       setBusy(false);
     }
   }

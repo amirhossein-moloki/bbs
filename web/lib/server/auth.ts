@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { DbAdmin, DbUser } from "@/server/mock/db";
 import {
@@ -7,6 +7,7 @@ import {
 } from "@/server/mock/auth";
 import { can, type AdminCapability } from "@/server/mock/admin";
 import { apiServer } from "@/lib/server/api";
+import { safeNextPath } from "@/lib/validation";
 import type { AdminRole, UserMe } from "@/lib/types";
 
 function toViewer(me: UserMe): DbUser {
@@ -39,14 +40,18 @@ export async function getViewer(): Promise<DbUser | null> {
   }
 }
 
-export async function requireViewer(next = "/dashboard"): Promise<DbUser> {
+export async function requireViewer(next?: string): Promise<DbUser> {
   const user = await getViewer();
   if (user) return user;
+  const target = safeNextPath(
+    next ?? (await headers()).get("x-pathname"),
+    "/dashboard",
+  );
   const jar = await cookies();
   if (jar.get("bss_rt")) {
-    redirect(`/session/refresh?next=${encodeURIComponent(next)}`);
+    redirect(`/session/refresh?next=${encodeURIComponent(target)}`);
   }
-  redirect(`/auth?next=${encodeURIComponent(next)}`);
+  redirect(`/auth?next=${encodeURIComponent(target)}`);
 }
 
 export async function getAdmin(): Promise<DbAdmin | null> {
@@ -62,7 +67,14 @@ export async function getAdmin(): Promise<DbAdmin | null> {
 
 export async function requireAdmin(capability?: AdminCapability): Promise<DbAdmin> {
   const admin = await getAdmin();
-  if (!admin) redirect("/admin/login");
+  if (!admin) {
+    const path = safeNextPath((await headers()).get("x-pathname"), "/admin");
+    const target =
+      path.startsWith("/admin") && path !== "/admin/login" && path !== "/admin"
+        ? `/admin/login?next=${encodeURIComponent(path)}`
+        : "/admin/login";
+    redirect(target);
+  }
   if (capability && !can(admin, capability)) redirect("/forbidden?from=admin");
   return admin;
 }

@@ -24,6 +24,27 @@ const ACTIONS: { value: string; label: string }[] = [
 
 const LABELS = new Map(ACTIONS.map((action) => [action.value, action.label]));
 
+const AUDIT_VALUE_LABELS: Record<string, string> = {
+  open: "باز",
+  under_review: "در حال بررسی",
+  active: "فعال",
+  suspended: "مسدود",
+  hidden: "پنهان",
+  cancelled: "لغوشده",
+  resolved_no_action: "رسیدگی‌شده — بدون جبران",
+  resolved_compensated: "رسیدگی‌شده — با جبران",
+  closed: "بسته",
+  pending_profile: "پروفایل ناقص",
+  deactivated: "غیرفعال",
+  paused: "متوقف",
+  removed: "حذف‌شده",
+};
+
+function formatAuditValue(value: string | null): string {
+  if (!value) return "—";
+  return AUDIT_VALUE_LABELS[value] ?? value;
+}
+
 export default async function AdminAuditLogPage({
   searchParams,
 }: {
@@ -58,7 +79,7 @@ export default async function AdminAuditLogPage({
           <input
             name="q"
             defaultValue={q}
-            className="type-body-sm h-11 w-64 rounded-sm border border-border bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            className="type-body-sm h-11 w-full rounded-sm border border-border bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus sm:w-64"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -66,7 +87,7 @@ export default async function AdminAuditLogPage({
           <select
             name="action"
             defaultValue={actionFilter}
-            className="type-body-sm h-11 rounded-sm border border-border bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            className="type-body-sm h-11 rounded-sm border border-border bg-surface ps-3 pe-7 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           >
             {ACTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -89,7 +110,7 @@ export default async function AdminAuditLogPage({
       </form>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[940px] border-collapse">
+        <table className="w-full min-w-[740px] border-collapse">
           <thead>
             <tr className="border-b border-border-strong">
               {["تاریخ", "عامل", "اقدام", "هدف", "قبل", "بعد", "شناسهٔ درخواست"].map((head) => (
@@ -119,11 +140,11 @@ export default async function AdminAuditLogPage({
                   <td className="type-caption px-3 py-3 text-ink-muted" dir="ltr">
                     {entry.target}
                   </td>
-                  <td className="type-caption max-w-[180px] truncate px-3 py-3 text-ink-muted" title={entry.before ?? ""}>
-                    {entry.before ?? "—"}
+                  <td className="type-caption max-w-[160px] truncate px-3 py-3 text-ink-muted" title={entry.before ?? ""}>
+                    {formatAuditValue(entry.before)}
                   </td>
-                  <td className="type-caption max-w-[180px] truncate px-3 py-3 text-ink-muted" title={entry.after ?? ""}>
-                    {entry.after ?? "—"}
+                  <td className="type-caption max-w-[160px] truncate px-3 py-3 text-ink-muted" title={entry.after ?? ""}>
+                    {formatAuditValue(entry.after)}
                   </td>
                   <td className="type-caption px-3 py-3 text-ink-subtle" dir="ltr">
                     {entry.request_id}

@@ -455,7 +455,30 @@ async fn lending_lifecycle_payment_codes_refund_and_reminders() {
     assert_eq!(detail.status, StatusCode::OK);
     assert_eq!(detail.body["status"], "awaiting_handover");
     assert_eq!(detail.body["payment"]["status"], "paid");
-    assert_eq!(detail.body["actions"], json!(["cancel"]));
+    assert_eq!(detail.body["actions"], json!(["cancel", "share_phone"]));
+    assert!(detail.body["conversation_id"].as_str().is_some());
+
+    // Pre-handover phone sharing is permitted and returns `{ "shared": bool }`.
+    let share_on = post_action(
+        &router,
+        &format!("/api/v1/loans/{loan}/share-phone"),
+        &borrower.cookies,
+    )
+    .await;
+    assert_eq!(share_on.status, StatusCode::OK, "{:?}", share_on.body);
+    assert_eq!(share_on.body["shared"], true);
+    let share_off = send(
+        &router,
+        json_request(
+            Method::DELETE,
+            &format!("/api/v1/loans/{loan}/share-phone"),
+            None,
+            Some(&borrower.cookies),
+        ),
+    )
+    .await;
+    assert_eq!(share_off.status, StatusCode::OK, "{:?}", share_off.body);
+    assert_eq!(share_off.body["shared"], false);
 
     // Handover code: owner starts, resend is rate limited by cooldown.
     let started = post_action(
@@ -628,6 +651,18 @@ async fn cancel_after_payment_reverses_ledgers_once() {
         json_request(
             Method::POST,
             &format!("/api/v1/loans/{loan}/cancel"),
+            Some(json!({ "reason": "free text reason" })),
+            Some(&borrower.cookies),
+        ),
+    )
+    .await;
+    assert_eq!(cancelled.error_code(), "VALIDATION_001");
+
+    let cancelled = send(
+        &router,
+        json_request(
+            Method::POST,
+            &format!("/api/v1/loans/{loan}/cancel"),
             Some(json!({ "reason": "mutual", "note": "توافق دو طرف" })),
             Some(&borrower.cookies),
         ),
@@ -665,6 +700,12 @@ async fn cancel_after_payment_reverses_ledgers_once() {
         payment_status.try_get::<String>("", "value").unwrap(),
         "refunded"
     );
+
+    let loan_after_cancel = loan_status(&router, &borrower.cookies, loan).await;
+    assert_eq!(loan_after_cancel.status, StatusCode::OK);
+    assert_eq!(loan_after_cancel.body["status"], "cancelled");
+    assert_eq!(loan_after_cancel.body["payment"]["status"], "refunded");
+    assert_eq!(loan_after_cancel.body["refund_status"], "refunded");
 
     let again = send(
         &router,

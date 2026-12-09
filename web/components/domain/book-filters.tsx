@@ -49,6 +49,7 @@ export function BookFilters({ cities, categories, initial }: BookFiltersProps) {
         </span>
       </div>
       <form
+        key={JSON.stringify(initial)}
         id="book-filters"
         method="get"
         action="/books"

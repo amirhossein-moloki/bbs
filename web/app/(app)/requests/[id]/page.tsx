@@ -149,6 +149,7 @@ export default async function RequestDetailPage({
             canAccept={request.can_accept}
             canReject={request.can_reject}
             canCancel={request.can_cancel}
+            hideDetailLink
           />
         </section>
 

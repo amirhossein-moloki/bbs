@@ -499,7 +499,7 @@ function disputeRow(store: Db, dispute: DbDispute): AdminDisputeRow {
       0,
       Math.floor((Date.now() - new Date(dispute.created_at).getTime()) / 86_400_000),
     ),
-    assignee: claimant?.name ?? null,
+    assignee: dispute.claimed_by_name ?? claimant?.name ?? null,
   };
 }
 
@@ -543,7 +543,7 @@ export function getAdminDispute(admin: DbAdmin, disputeId: string): AdminDispute
     updated_at: dispute.updated_at,
     decided_at: dispute.decided_at,
     opened_by_name: findUser(store, dispute.opened_by).display_name,
-    claimed_by_name: claimant?.name ?? null,
+    claimed_by_name: dispute.claimed_by_name ?? claimant?.name ?? null,
     decision:
       dispute.decision_outcome && dispute.decision_note
         ? {
@@ -589,6 +589,7 @@ export function claimDispute(admin: DbAdmin, disputeId: string): AdminDisputeDet
   }
   dispute.status = "under_review";
   dispute.claimed_by = admin.id;
+  dispute.claimed_by_name = admin.name;
   dispute.updated_at = nowIso();
   store.disputeEvents.push({
     id: newId("de"),

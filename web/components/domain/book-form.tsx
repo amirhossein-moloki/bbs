@@ -26,7 +26,7 @@ import type {
 } from "@/lib/types";
 
 const CONDITIONS: BookCondition[] = ["new", "good", "fair", "damaged"];
-const DURATIONS = [7, 14, 21, 30, 45, 60];
+const DURATIONS = [15, 30];
 
 async function fetchNameSuggestions(
   kind: "authors" | "translators" | "publishers",
@@ -280,6 +280,7 @@ export function BookForm({
 
   return (
     <form
+      noValidate
       className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
@@ -494,7 +495,7 @@ export function BookForm({
 
         <section aria-labelledby="book-description" className="flex flex-col gap-4">
           <h2 id="book-description" className="type-h3 text-ink">
-            توضیحات
+            یادداشت و توضیحات
           </h2>
           <Textarea
             label="توضیحات (اختیاری)"
@@ -526,7 +527,7 @@ export function BookForm({
           </div>
         </section>
 
-        <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+        <div className="sticky bottom-16 z-sticky -mx-4 flex items-center justify-between gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:bottom-0">
           <Button
             type="button"
             variant="ghost"

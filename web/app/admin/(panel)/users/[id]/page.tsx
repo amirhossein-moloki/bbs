@@ -107,7 +107,7 @@ export default async function AdminUserDetailPage({
 
       {suspended ? (
         <Alert tone="warning" title="این کاربر در حال حاضر مسدود است">
-          تا زمان برداشتن مسدودی، ورود او با پیام AUTH_006 رد می‌شود.
+          تا زمان برداشتن مسدودی، امکان ورود این کاربر به سامانه مسدود است.
           {user.suspended_reason ? ` دلیل: ${user.suspended_reason}` : ""}
         </Alert>
       ) : null}

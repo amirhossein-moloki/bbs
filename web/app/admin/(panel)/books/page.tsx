@@ -63,7 +63,7 @@ export default async function AdminBooksPage({
           <input
             name="q"
             defaultValue={q}
-            className="type-body-sm h-11 w-64 rounded-sm border border-border bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            className="type-body-sm h-11 w-full rounded-sm border border-border bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus sm:w-64"
             placeholder="مثلاً بوف کور"
           />
         </label>
@@ -72,7 +72,7 @@ export default async function AdminBooksPage({
           <select
             name="status"
             defaultValue={statusFilter}
-            className="type-body-sm h-11 rounded-sm border border-border bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            className="type-body-sm h-11 rounded-sm border border-border bg-surface ps-3 pe-7 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           >
             {STATUSES.map((option) => (
               <option key={option.value} value={option.value}>
@@ -96,7 +96,7 @@ export default async function AdminBooksPage({
       </form>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[820px] border-collapse">
+        <table className="w-full min-w-[660px] border-collapse">
           <thead>
             <tr className="border-b border-border-strong">
               {["کتاب", "صاحب", "شهر", "وضعیت نسخه", "ثبت", "وضعیت", "اقدام"].map((head) => (

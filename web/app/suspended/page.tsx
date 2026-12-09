@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 export default function SuspendedPage() {
   return (
     <StatePage
+      asMain
       eyebrow="محدودیت حساب"
       code="!"
       title="حساب شما موقتاً مسدود است"

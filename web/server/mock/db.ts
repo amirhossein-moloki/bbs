@@ -201,6 +201,7 @@ export interface DbDispute {
   created_at: string;
   updated_at: string;
   claimed_by: string | null;
+  claimed_by_name?: string | null;
   decided_at: string | null;
   decision_outcome: "no_action" | "compensate" | null;
   decision_note: string | null;

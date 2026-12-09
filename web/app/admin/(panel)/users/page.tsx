@@ -66,7 +66,7 @@ export default async function AdminUsersPage({
           <input
             name="q"
             defaultValue={q}
-            className="type-body-sm h-11 w-64 rounded-sm border border-border bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            className="type-body-sm h-11 w-full rounded-sm border border-border bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus sm:w-64"
             placeholder="مثلاً ۰۹۱۲ یا سارا"
           />
         </label>
@@ -75,7 +75,7 @@ export default async function AdminUsersPage({
           <select
             name="status"
             defaultValue={statusFilter}
-            className="type-body-sm h-11 rounded-sm border border-border bg-surface px-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+            className="type-body-sm h-11 rounded-sm border border-border bg-surface ps-3 pe-7 text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
           >
             {STATUSES.map((option) => (
               <option key={option.value} value={option.value}>
@@ -98,7 +98,7 @@ export default async function AdminUsersPage({
       </form>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] border-collapse">
+        <table className="w-full min-w-[640px] border-collapse">
           <thead>
             <tr className="border-b border-border-strong">
               {["کاربر", "شمارهٔ موبایل", "شهر", "عضویت", "امانت‌ها", "وضعیت"].map((head) => (
@@ -129,7 +129,7 @@ export default async function AdminUsersPage({
                         </Badge>
                       ) : null}
                     </div>
-                    <p className="type-caption text-ink-subtle" dir="ltr">
+                    <p className="type-caption max-w-[140px] truncate text-ink-subtle" dir="ltr" title={user.id}>
                       {user.id}
                     </p>
                   </td>

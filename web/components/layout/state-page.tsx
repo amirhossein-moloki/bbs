@@ -9,6 +9,7 @@ export interface StatePageProps {
   description: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
+  asMain?: boolean;
 }
 
 export function StatePage({
@@ -18,9 +19,11 @@ export function StatePage({
   description,
   actions,
   footer,
+  asMain = false,
 }: StatePageProps) {
+  const Root = asMain ? "main" : "div";
   return (
-    <main className="flex min-h-dvh flex-col bg-background">
+    <Root className="flex min-h-dvh flex-col bg-background">
       <header className="border-b border-border">
         <Container className="flex h-16 items-center">
           <Logo />
@@ -51,6 +54,6 @@ export function StatePage({
           </div>
         </Container>
       </div>
-    </main>
+    </Root>
   );
 }

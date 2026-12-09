@@ -3,16 +3,11 @@ import { redirect } from "next/navigation";
 import { OnboardingForm } from "@/components/auth/onboarding-form";
 import { getMe, listCities } from "@/lib/server/data";
 import { getViewer } from "@/lib/server/auth";
+import { safeNextPath } from "@/lib/validation";
 
 export const metadata: Metadata = {
   title: "تکمیل پروفایل",
 };
-
-function safeNext(value: string | string[] | undefined): string {
-  const next = Array.isArray(value) ? value[0] : value;
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/dashboard";
-  return next;
-}
 
 export default async function OnboardingPage({
   searchParams,
@@ -20,7 +15,7 @@ export default async function OnboardingPage({
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
   const params = await searchParams;
-  const next = safeNext(params.next);
+  const next = safeNextPath(params.next, "/dashboard");
   const user = await getViewer();
   if (!user) redirect(`/auth?next=${encodeURIComponent(`/onboarding?next=${next}`)}`);
   if (user.status === "suspended") redirect("/suspended");

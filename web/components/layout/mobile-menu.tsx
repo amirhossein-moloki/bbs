@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -51,15 +50,21 @@ const memberGroups: MenuGroup[] = [
 ];
 
 export function MobileMenu({ viewer }: { viewer: AccountViewer | null }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const groups = viewer ? [...memberGroups, ...publicGroups] : publicGroups;
 
   async function handleLogout() {
-    await apiFetch("/api/v1/auth/logout", { method: "POST" });
-    setOpen(false);
-    router.push("/auth");
-    router.refresh();
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await apiFetch("/api/v1/auth/logout", { method: "POST", retry: false });
+    } finally {
+      setOpen(false);
+      // Full navigation clears Next.js client router cache for the signed-out session.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/auth");
+    }
   }
 
   return (
@@ -67,7 +72,7 @@ export function MobileMenu({ viewer }: { viewer: AccountViewer | null }) {
       <DialogTrigger asChild>
         <button
           type="button"
-          className="inline-flex size-11 items-center justify-center rounded-sm text-ink hover:bg-surface-muted md:hidden"
+          className="inline-flex size-11 items-center justify-center rounded-sm text-ink hover:bg-surface-muted lg:hidden"
           aria-label={copy.nav.openMenu}
         >
           <Menu aria-hidden className="size-6" />
@@ -100,12 +105,13 @@ export function MobileMenu({ viewer }: { viewer: AccountViewer | null }) {
             {viewer ? (
               <button
                 type="button"
+                disabled={loggingOut}
                 onClick={handleLogout}
                 className={cn(
-                  "type-body flex min-h-11 items-center rounded-sm px-2 text-danger hover:bg-danger-soft",
+                  "type-body flex min-h-11 items-center rounded-sm px-2 text-danger hover:bg-danger-soft disabled:opacity-50",
                 )}
               >
-                {copy.nav.logout}
+                {loggingOut ? "در حال خروج…" : copy.nav.logout}
               </button>
             ) : (
               <Link

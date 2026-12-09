@@ -35,7 +35,7 @@ export function DialogContent({
         className={cn(
           "z-modal fixed bg-surface-elevated p-6 shadow-modal",
           variant === "center"
-            ? "left-1/2 top-1/2 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 animate-dialog rounded-md"
+            ? "left-1/2 top-1/2 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto animate-dialog rounded-md"
             : "inset-x-0 bottom-0 max-h-[85vh] animate-sheet overflow-y-auto rounded-t-md",
           className,
         )}

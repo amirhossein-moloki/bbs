@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       <ToastPrimitive.Provider swipeDirection="right" duration={4000}>
         {children}
-        <ToastPrimitive.Viewport className="z-toast fixed inset-x-0 top-0 flex flex-col items-center gap-2 p-4 outline-none" />
+        <ToastPrimitive.Viewport className="z-toast pointer-events-none fixed inset-x-0 top-16 flex flex-col items-center gap-2 p-4 outline-none md:top-20" />
         {items.map((item) => {
           const tone = item.tone ?? "info";
           const Icon = toneIcons[tone];

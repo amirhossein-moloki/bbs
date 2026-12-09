@@ -26,7 +26,7 @@ export type LoanStatus =
   | "cancelled"
   | "expired";
 
-export type PaymentStatus = "pending" | "paid" | "failed";
+export type PaymentStatus = "pending" | "paid" | "refunded" | "failed";
 
 export type RefundStatus = "none" | "processing" | "refunded" | "failed";
 
@@ -270,6 +270,7 @@ export interface LoanDetail {
   can_rate: boolean;
   dispute: LoanDisputeRef | null;
   can_create_dispute: boolean;
+  conversation_id?: string | null;
   next_action: string | null;
   created_at: string;
 }

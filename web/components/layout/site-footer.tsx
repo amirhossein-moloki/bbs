@@ -35,7 +35,7 @@ const columns = [
   },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({ authenticated = false }: { authenticated?: boolean }) {
   return (
     <footer className="bg-surface-ink text-on-ink">
       <Container>
@@ -57,7 +57,9 @@ export function SiteFooter() {
               className="flex flex-col gap-2.5"
             >
               <p className="type-caption font-medium text-on-ink">{column.title}</p>
-              {column.links.map((link) => (
+              {column.links
+                .filter((link) => !(authenticated && link.href === "/auth"))
+                .map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
