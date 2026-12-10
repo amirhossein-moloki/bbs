@@ -25,6 +25,8 @@ task is blocked, and record the choice in `DECISIONS.md` once confirmed.
 | OQ-18 | Monitoring/alerting channel (email/Telegram) | Ops | Structured logs + uptime check; alert channel TBD | DevOps |
 | OQ-19 | Minimum content required at launch (books/users) | Launch criteria | 150 listings / 100 users hypothesis | Marketing |
 | OQ-20 | Whether to display declared book value publicly | Trust vs privacy | Show only in loan context to counterparty | Product |
+| OQ-21 | Final similarity threshold for catalog duplicate candidates (ADR-036) | Queue volume vs recall | 0.55 via `CATALOG_SIMILARITY_THRESHOLD`; tune on pilot data | Product/Eng |
+| OQ-22 | Should merged catalog spellings still match search as aliases (ADR-036)? | Search UX vs dedupe clarity | Hidden from suggestions; typed variants resolve silently to the survivor on write | Product |
 
 ## Decision Log for Fallbacks
 

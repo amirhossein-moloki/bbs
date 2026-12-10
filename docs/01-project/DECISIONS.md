@@ -418,3 +418,40 @@ context-specific surfaces; the forest family adds exactly one neutral surface, n
 brand hue. `/design` is the living reference. This ADR changes presentation and the
 listed UX corrections only — routes, API contracts, money/loan rules, and
 authorization are untouched.
+
+## ADR-036 — Catalog review queue and duplicate-entity merging
+**Status:** Proposed
+**Date:** 2026-12-10
+**Context:** The organic catalog (ADR-033) accumulates duplicate identities
+(`authors`/`translators`/`publishers`/`works`) from spelling variants, splitting
+suggestions and author pages. There is no cleanup path today. Design:
+`docs/04-architecture/CATALOG_REVIEW.md`.
+**Decision:**
+- Mergeable entities are the catalog reference rows only. Books are physical copies
+  owned by members and are never merged; only their `*_id` FKs are re-pointed.
+- Merge is a soft merge with one-hop redirect: `merged_into_id`/`merged_at` on
+  `authors`, `translators`, `publishers`, `works`. Only live rows can be survivors, a
+  merged row can never be a survivor, so redirect chains/cycles cannot form. Merged
+  rows keep their unique `name_norm`/`title_norm` slot so a re-typed old spelling
+  resolves to the survivor on write (`find_or_create_named` returns
+  `COALESCE(merged_into_id, id)`); all suggestions filter merged rows out.
+- Duplicates are surfaced through `catalog_duplicate_candidates` (pending/merged/
+  dismissed, one pending row per pair via a partial unique index), filled by a periodic
+  trigram-similarity job (`pg_trgm`, default threshold 0.55) and by member reports
+  (rate limited). `admin` and `support` review via a new `ManageCatalog` capability;
+  every merge/dismiss/run is audited in `admin_audit_log`.
+- Merge cascades run in one transaction with `FOR UPDATE` locks in id order and handle
+  `works_title_author_unique` collisions coalescing metadata into the survivor work;
+  `works.isbn` moves to the survivor only when the survivor has none. Physical book
+  display strings (owner-typed snapshot per ADR-033) are not rewritten.
+- Migration 000011 (forward-only) adds the redirect columns, trgm/GIN and FK indexes,
+  and the candidates table.
+**Alternatives:** editing rows in place with no redirect (rejected: old spellings would
+resurrect duplicates and history is lost); hard-deleting losers (rejected: breaks the
+unique-slot trick and audits); automatic merging without human review (rejected:
+similarity is advisory, identity is a judgement); merging book listings (rejected:
+each is a distinct physical copy); two-step four-eyes approval (deferred — support is
+allowed with audit; revisit if misuse appears).
+**Consequences:** Catalog identity converges over time without blocking unknown books;
+dedupe never touches money, loans or custody invariants. Cost: one new admin surface,
+a daily job, and a redirect hop in reference upserts.

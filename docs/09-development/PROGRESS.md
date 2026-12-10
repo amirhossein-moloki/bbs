@@ -29,6 +29,44 @@ commands run, test counts, blockers. Do not mark tasks done here without evidenc
 
 ## Session Log
 
+### 2026-12-10 — Catalog review queue & duplicate merging: design (ADR-036)
+- User request: design a review queue for duplicate books and merging, after deciding
+  against a closed seeded catalog (ADR-033 stands).
+- Product decisions confirmed with the owner: merge scope = reference entities
+  (`authors`/`translators`/`publishers`/`works`), never physical book listings; review
+  by `admin` + `support` (`ManageCatalog`, audited); detection = similarity job +
+  member reports; owner-typed display strings on books are never rewritten.
+- Deliverable: `docs/04-architecture/CATALOG_REVIEW.md` (soft merge with one-hop
+  `merged_into_id` redirect, `catalog_duplicate_candidates` queue with pending-pair
+  uniqueness, pg_trgm detection at 0.55, merge cascade incl. `works_title_author_unique`
+  collisions and ISBN reconciliation, admin/member API surface, RBAC/audit/security
+  mapping, tests, rollout). ADR-036 added as Proposed; `API_SPECIFICATION.md` §2.2/§8
+  marked planned; OQ-21/OQ-22 logged; tasks T-062…T-066 added.
+- No code or migrations shipped in this session; next step T-062 (migration 000011 +
+  redirect plumbing). Gate not run (docs-only change).
+
+### 2026-12-10 — Foreign authors in the catalog and a friendlier author picker
+- User request: grow the author list with foreign authors whose names are Persian,
+  and make picking an author on the book form easier.
+- Data: appended 10,930 foreign literary authors (novelists, poets, playwrights,
+  essayists, children's and short-story writers) sourced from Wikidata: non-Iranian
+  citizenship, a Persian Wikipedia article for notability, Persian label as the name.
+  Generic occupation `writer` was excluded (≈18k mostly non-literary biographies).
+  Queries and the exclusion rationale are in `api/data/references/SOURCE.md`;
+  `authors.txt` is now 13,494 names (2,564 Iranian + foreign block).
+- Seeded the dev DB with `ENV_FILE=../.env.dev cargo run --bin seed_references`:
+  authors 13,493 parsed, 10,928 inserted, 2,565 already present.
+- `SuggestInput`: suggestions also load on focus when the field has a value; lists
+  scroll (`max-h-64`); a "نتیجه‌ای پیدا نشد" row explains free text is allowed;
+  Enter picks the highlighted (else first) match instead of submitting the form;
+  spinner while fetching; `aria-haspopup="listbox"`.
+- `/references/{authors,translators,publishers}` suggestions now sort prefix matches
+  first (two queries: `starts_with` then `contains`, merged in the repository) and
+  works suggestions order title-prefix matches first.
+- Verified: `cargo clippy -- -D warnings`, `npm run typecheck`, `npm run lint`,
+  `npm run test` (9 files / 62 tests) and a manual browser check on `/books/new`
+  (focus, typing «شامل»/«داستای», Enter selection, no-results state).
+
 ### 2026-12-09 — Frontend `BSS_API_MODE=mock|api` switch
 - Added standalone frontend env switching via `BSS_API_MODE` (`api` default or `mock` offline mode) in `web/.env.example`, `web/.env.local`, and `.env.example`, backed by `apiMode()`/`isMockMode()` in `web/lib/server/api.ts`, conditional `rewrites()` in `web/next.config.ts`, and `mock` vs `api` branches in `web/lib/server/{auth,data}.ts` and `web/app/session/refresh/route.ts`.
 - Aligned `web/app/api/v1/[...path]/route.ts`, `web/server/mock/{db,auth,catalog,lending,admin}.ts`, and `web/lib/payment.ts` with current UI contracts (admin management CRUD/guards, active-admin checks, multipart avatar/book image upload parsing, `/me/books`, `/notifications/*`, `/payments/mock/complete` redirect, `awaiting_handover` `share_phone`, `conversation_id`, `payment.status = "refunded"`).

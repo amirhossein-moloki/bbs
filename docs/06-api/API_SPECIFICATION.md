@@ -89,6 +89,18 @@ optional and free text is accepted.
 ### GET `/references/authors?q=` · `/references/translators?q=` · `/references/publishers?q=`
 `200 → [{ "id":"...", "name":"..." }]`. 401 for guests.
 
+All suggestion endpoints exclude merged rows (`merged_into_id IS NOT NULL`); a member
+who types a merged spelling still resolves to the survivor on book write (ADR-036).
+
+### POST `/references/reports` (planned — ADR-036)
+Member reports a duplicate catalog row from a book page:
+`{ "entity_type":"author|translator|publisher|work", "entity_id":"...", "duplicate_of_id":"...", "note":"..." }`
+→ 201 the pending `catalog_duplicate_candidates` row (idempotent per pair; returns the
+existing pending row). `reason='user_report'`, rate limited to 5/day/user
+(`429 RATE_001`). `GET /books/:id` additionally returns `author_id`,
+`translator_id`, `publisher_id` (additive) so the dialog can reference rows.
+
+
 ## 3. Books
 
 ### GET `/books`
@@ -338,6 +350,19 @@ Admin records payout afterwards via ledger endpoint.
 - `POST /admin/ratings/:id/hide` / `unhide` — `{ "reason":"..." }` (support/admin).
 - `POST /admin/messages/:id/hide` — `{ "reason":"..." }` (support/admin; audit).
 
+### Catalog review (planned — ADR-036, not implemented yet)
+Capability `ManageCatalog` (`admin` + `support`; `dispute_reviewer` denied). Design:
+`docs/04-architecture/CATALOG_REVIEW.md`. Merged reference rows are soft-deleted with a
+one-hop redirect and disappear from §2.2 suggestions; physical book display strings are
+never rewritten.
+- `GET /admin/catalog/duplicates?entity_type=author|translator|publisher|work&status=pending|merged|dismissed&page=&limit=`
+- `GET /admin/catalog/duplicates/:id` — both sides with usage counts (`books`, `works`).
+- `POST /admin/catalog/duplicates/:id/merge` — `{ "survivor_id": "...", "reason": "..." }`; survivor must be one of the pair (`CAT_004`), both live (`CAT_003`), candidate pending (`CAT_001`); audited.
+- `POST /admin/catalog/duplicates/:id/dismiss` — `{ "reason": "..." }`.
+- `GET /admin/catalog/entities/:type?q=&page=&limit=` — search incl. merged badge.
+- `POST /admin/catalog/merges` — manual merge `{ "entity_type", "survivor_id", "merged_id", "reason" }`; records a resolved `manual` candidate.
+- `POST /admin/catalog/dedupe/run` — runs the similarity job now.
+
 ### Settings & ledgers
 - `GET /admin/settings` / `PATCH /admin/settings` — `{ "values": { "fund_share_percent": 70 } }`;
   audited with before/after.
@@ -475,9 +500,9 @@ stats (`avg_rating`, `rating_count`) and last-5 visible comments (hidden ratings
 excluded). Ratings are immutable; only moderation hide (admin, M4 pending) changes
 visibility.
 
-M4 not yet implemented: disputes (§5/§8), admin business APIs (§8), and real
-Zibal/Melipayamak credentials (adapters exist; mock providers remain the active path
-until `.env` holds sandbox keys).
+M4 not yet implemented: disputes (§5/§8), admin business APIs (§8), catalog review
+(ADR-036, planned endpoints above), and real Zibal/Melipayamak credentials (adapters
+exist; mock providers remain the active path until `.env` holds sandbox keys).
 
 Local/test-only helper (never enabled in staging or production): `GET /test/last-code?phone=`
 returns `{ "code": "<6 digits>" }` for the latest mock-SMS OTP; it requires the constant-time

@@ -159,11 +159,21 @@ is marked done here.
 | T-060 | Admin moderation console (ADM-P01): reported-message queue + rating visibility/hide; update API_SPECIFICATION + moderation report model first | P1 | T-042, T-022, T-039; contract update | Support can discover and hide reported content (G-03) | Moderation E2E + audit |
 | T-061 | Loans list (LOAN-03) + dashboard composition (USR-01) | P0 | T-031, T-032, T-019, T-020 | Active/history list with overdue + next action; role-aware dashboard | AC-15; widget isolation; empty states |
 
+### Catalog review & merge (ADR-036, design in `04-architecture/CATALOG_REVIEW.md`)
+
+| ID | Task | P | Deps | Deliverable | AC |
+|---|---|---|---|---|---|
+| T-062 | Catalog merge foundation: migration 000011 (redirect columns, trgm/GIN + FK indexes, `catalog_duplicate_candidates`), entity updates, `find_or_create_named` redirect, suggestion filters, DATABASE_SCHEMA update | P1 | T-013 | Soft-merge redirects live; suggestions hide merged rows | Redirect + pair-uniqueness integration tests |
+| T-063 | Dedup detection job (`jobs/catalog_dedupe.rs`) + env threshold + admin trigger later wired | P1 | T-062 | Idempotent candidate generation per entity type | Run-twice test; cap enforced |
+| T-064 | Admin catalog API: queue list/detail, merge/dismiss, entity search, manual merge; `ManageCatalog` capability; audit entries; ERROR_HANDLING codes | P1 | T-062 | Review queue API | RBAC matrix + audit + merge cascade tests |
+| T-065 | Member report API (`POST /references/reports`) + book-detail reference ids + report dialog UI; update API_SPECIFICATION/PAGES first | P2 | T-062, T-015 | Members can flag duplicates from a book page | Report idempotency + rate limit |
+| T-066 | Admin catalog review page (`/admin/catalog`) with merge dialog; PAGES/COMPONENTS docs first | P1 | T-064, T-010 | Support/admin can clear the queue | E2E merge + dismiss; design-system review |
+
 ### Notes
 
-- T-062… are intentionally not allocated; T-058…T-061 are gap-fill tasks only.
-- T-058 and T-060 require an API contract/documentation change before code; they do not
-  introduce new product features.
+- T-058…T-061 are gap-fill tasks; T-062…T-066 implement ADR-036 (catalog review queue).
+- T-058, T-060, T-065 and T-066 require an API/design contract update before code.
 - Page priorities (P0/P1) are in `MVP_PAGE_PRIORITIES.md` and are not the same as task
   priority; e.g., ADM-02/13/14 are P1 pages inside P0 task T-046.
-- No page in the confirmed 44-page set is left without a delivering task.
+- No page in the confirmed 44-page set is left without a delivering task; the catalog
+  review page is a new admin surface introduced by ADR-036 (PAGES update in T-066).
