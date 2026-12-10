@@ -207,7 +207,8 @@ CREATE INDEX book_images_book_idx ON book_images(book_id, sort_order);
 ```
 
 In-system catalog (ADR-033): `authors`, `translators`, `publishers`, and `works` grow
-organically from what members list. A real starter set (2,564 authors, 824 translators,
+organically from what members list. A real starter set (13,494 authors — Iranian plus
+foreign literary authors with Persian names — 824 translators,
 105 publishers, sourced as documented in `api/data/references/SOURCE.md`) is loaded with
 `cargo run --bin seed_references`; the seeder is idempotent and never overwrites
 member-contributed names. On book create/update the server upserts reference

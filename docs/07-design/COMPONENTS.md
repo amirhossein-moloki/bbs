@@ -79,8 +79,8 @@ ADR-level design note; until then native select is normative.
 |---|---|
 | Purpose | Free-text input that also offers suggestions from the in-system catalog (`/references/*`); selection is always optional |
 | Anatomy | Label (above) → text input (same anatomy as Input) → suggestion listbox (surface, radius 8, border, shadow; items h-11, selected/hover `surface-muted`) |
-| States | Default; loading (subtle spinner or nothing — list appears when results arrive); open; closed; invalid same as Input |
-| Interaction | Suggestions fetch on typing (debounced ≥300 ms, query `q`, max 8); click or Enter selects → fills the input (works may prefill several fields); arrows navigate, Escape closes, blur closes; typing anything not in the list is always accepted — the component never blocks free text |
+| States | Default; loading (spinner at the inline end while a request is in flight; the list opens with results or with the no-results row); open; closed; invalid same as Input |
+| Interaction | Suggestions fetch on typing (debounced ≥300 ms, query `q`, max 8) and immediately when the field is focused with an existing value; matches are ordered prefix-first, then alphabetically; the list scrolls (`max-h-64`) and shows «نتیجه‌ای پیدا نشد؛ می‌توانید متن را دستی وارد کنید.» when nothing matches; click or Enter selects → fills the input (works may prefill several fields; Enter picks the highlighted row, else the first row, and never submits the form while the list is open); arrows navigate, Escape closes, blur closes; typing anything not in the list is always accepted — the component never blocks free text |
 | A11y | `role="combobox"` + `aria-expanded` + `aria-controls` on the input; listbox `role="listbox"`, items `role="option"` + `aria-selected`; arrow-key announcements via focus; error/hint wiring identical to Input |
 | Usage | Book form: title (works, prefills title/author/translator/publisher/ISBN), author, translator, publisher. When the list is empty or the user ignores it, the plain text is submitted |
 | Note | The list is a helper, not a constraint: it is never a validation source and never blocks submission |

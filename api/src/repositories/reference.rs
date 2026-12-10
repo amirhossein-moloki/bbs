@@ -61,12 +61,29 @@ pub async fn suggest_authors(
     q: &str,
     limit: u64,
 ) -> AppResult<Vec<authors::Model>> {
-    Ok(authors::Entity::find()
-        .filter(authors::Column::NameNorm.contains(q))
+    let mut rows = authors::Entity::find()
+        .filter(authors::Column::NameNorm.starts_with(q))
         .order_by_asc(authors::Column::NameNorm)
         .limit(limit)
         .all(conn)
-        .await?)
+        .await?;
+    if (rows.len() as u64) < limit {
+        let rest = authors::Entity::find()
+            .filter(authors::Column::NameNorm.contains(q))
+            .order_by_asc(authors::Column::NameNorm)
+            .limit(limit)
+            .all(conn)
+            .await?;
+        for row in rest {
+            if rows.len() as u64 >= limit {
+                break;
+            }
+            if !row.name_norm.starts_with(q) {
+                rows.push(row);
+            }
+        }
+    }
+    Ok(rows)
 }
 
 pub async fn suggest_translators(
@@ -74,12 +91,29 @@ pub async fn suggest_translators(
     q: &str,
     limit: u64,
 ) -> AppResult<Vec<translators::Model>> {
-    Ok(translators::Entity::find()
-        .filter(translators::Column::NameNorm.contains(q))
+    let mut rows = translators::Entity::find()
+        .filter(translators::Column::NameNorm.starts_with(q))
         .order_by_asc(translators::Column::NameNorm)
         .limit(limit)
         .all(conn)
-        .await?)
+        .await?;
+    if (rows.len() as u64) < limit {
+        let rest = translators::Entity::find()
+            .filter(translators::Column::NameNorm.contains(q))
+            .order_by_asc(translators::Column::NameNorm)
+            .limit(limit)
+            .all(conn)
+            .await?;
+        for row in rest {
+            if rows.len() as u64 >= limit {
+                break;
+            }
+            if !row.name_norm.starts_with(q) {
+                rows.push(row);
+            }
+        }
+    }
+    Ok(rows)
 }
 
 pub async fn suggest_publishers(
@@ -87,12 +121,29 @@ pub async fn suggest_publishers(
     q: &str,
     limit: u64,
 ) -> AppResult<Vec<publishers::Model>> {
-    Ok(publishers::Entity::find()
-        .filter(publishers::Column::NameNorm.contains(q))
+    let mut rows = publishers::Entity::find()
+        .filter(publishers::Column::NameNorm.starts_with(q))
         .order_by_asc(publishers::Column::NameNorm)
         .limit(limit)
         .all(conn)
-        .await?)
+        .await?;
+    if (rows.len() as u64) < limit {
+        let rest = publishers::Entity::find()
+            .filter(publishers::Column::NameNorm.contains(q))
+            .order_by_asc(publishers::Column::NameNorm)
+            .limit(limit)
+            .all(conn)
+            .await?;
+        for row in rest {
+            if rows.len() as u64 >= limit {
+                break;
+            }
+            if !row.name_norm.starts_with(q) {
+                rows.push(row);
+            }
+        }
+    }
+    Ok(rows)
 }
 
 pub struct WorkSuggestion {
@@ -119,9 +170,13 @@ pub async fn suggest_works(
              LEFT JOIN translators t ON t.id = w.translator_id \
              LEFT JOIN publishers p ON p.id = w.publisher_id \
              WHERE w.title_norm LIKE $1 OR a.name_norm LIKE $1 OR w.isbn LIKE $1 \
-             ORDER BY w.title_norm \
-             LIMIT $2",
-            [format!("%{q}%").into(), limit.into()],
+             ORDER BY (w.title_norm LIKE $2) DESC, w.title_norm \
+             LIMIT $3",
+            [
+                format!("%{q}%").into(),
+                format!("{q}%").into(),
+                limit.into(),
+            ],
         ))
         .await?;
     let mut out = Vec::with_capacity(rows.len());
